@@ -18,6 +18,8 @@ interface UserState {
   /** Save anything still waiting (used before sign-out). */
   flush: () => Promise<void>;
   createProfile: (name: string, optIn: boolean) => Promise<void>;
+  /** Clear one topic's progress so the student starts it again from the rules. */
+  resetUnit: (tag: string) => Promise<void>;
   settings: Settings;
   setSettings: (s: Partial<Settings>) => void;
 }
@@ -176,6 +178,38 @@ export function UserProvider({ children }: { children: ReactNode }) {
     [settings, data, update],
   );
 
+  const lastUnit = data?.last?.unit;
+  const resetUnit = useCallback(
+    async (tag: string) => {
+      if (!uid || !app) return;
+      // Changes for this topic that are still waiting to be saved are dropped.
+      const strip = (p: Patch): Patch => {
+        const g = p.grammar as Record<string, unknown> | undefined;
+        if (!g || !(tag in g)) return p;
+        const rest = { ...g };
+        delete rest[tag];
+        return { ...p, grammar: rest };
+      };
+      unsentRef.current = strip(unsentRef.current);
+      setUnsent(unsentRef.current);
+      setSent((s) => strip(s));
+      // Unfinished drill answers kept on this device for this topic.
+      try {
+        const prefix = `fluently:drill:${uid}:${tag}:`;
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+          const k = localStorage.key(i);
+          if (k?.startsWith(prefix)) localStorage.removeItem(k);
+        }
+      } catch {
+        /* storage blocked: nothing to clear */
+      }
+      const m = await loadDb();
+      // Not awaited: when offline, the reset is saved once back online (the page updates straight away).
+      void m.resetUnit(uid, tag, lastUnit === tag).catch(() => {});
+    },
+    [uid, lastUnit],
+  );
+
   const createProfile = useCallback(
     async (name: string, optIn: boolean) => {
       if (!uid || !app || !user) return;
@@ -216,6 +250,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     update,
     flush,
     createProfile,
+    resetUnit,
     settings,
     setSettings,
   };

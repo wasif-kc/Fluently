@@ -1,7 +1,7 @@
 // Security-rules tests (CLAUDE.md 3.3). Run with: npm run test:rules
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, deleteField, doc, getDoc, getDocs, increment, setDoc, updateDoc } from 'firebase/firestore';
 // @ts-expect-error plain JS module
 import { makeRules } from '../../scripts/rules-template.mjs';
 
@@ -51,6 +51,13 @@ describe('students', () => {
     await assertFails(getDoc(doc(db, 'users/bob')));
     await assertFails(setDoc(doc(db, 'users/bob'), student('bob', 'bob@example.com')));
     await assertFails(updateDoc(doc(db, 'users/bob'), { name: 'Hacked' }));
+  });
+  it('can reset one of their own topics, but not another student’s', async () => {
+    const db = as('amy', 'amy@example.com');
+    await assertSucceeds(setDoc(doc(db, 'users/amy'), { ...student('amy', 'amy@example.com'), grammar: { SVA: { cardsTurned: [1, 2] } } }));
+    const reset = { 'grammar.SVA': deleteField(), 'resets.SVA.count': increment(1), 'resets.SVA.lastAt': 1 };
+    await assertSucceeds(updateDoc(doc(db, 'users/amy'), reset));
+    await assertFails(updateDoc(doc(db, 'users/bob'), reset));
   });
   it('cannot list all students', async () => {
     await assertFails(getDocs(collection(as('amy', 'amy@example.com'), 'users')));

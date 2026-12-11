@@ -3,12 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { Layout } from '../components/Layout';
 import { Ring } from '../components/Ring';
 import { Tour } from '../components/Tour';
-import { IconArrowRight, IconLock } from '../components/Icons';
+import { IconArrowRight, IconLock, IconUndo } from '../components/Icons';
+import { ResetUnitDialog } from '../components/ResetUnitDialog';
 import { useUser } from '../state/user';
 import { useContent } from '../state/content';
 import { useT } from '../lib/text';
 import { TOOLS } from '../config';
-import { dashboardStats, unitStats, type UnitStats } from '../lib/progress';
+import { dashboardStats, hasUnitProgress, unitStats, type UnitStats } from '../lib/progress';
 import { cardTarget, unitPath } from '../lib/paths';
 import type { UnitSummary } from '../lib/content';
 
@@ -34,6 +35,7 @@ export function Dashboard() {
   const { index } = useContent();
   const [firstVisit] = useState(() => !data?.tourDone);
   const [showTour, setShowTour] = useState(() => !data?.tourDone);
+  const [resetting, setResetting] = useState<UnitSummary | null>(null);
 
   if (!data || !index) return null;
   const units = [...index.units].sort((a, b) => a.order - b.order);
@@ -67,9 +69,14 @@ export function Dashboard() {
     const p = data.grammar?.[u.tag];
     const s = unitStats(u, p);
     const current = last?.unit === u.tag;
+    const canReset = hasUnitProgress(p);
     return (
-      <li key={u.tag}>
-        <button type="button" className={`topic${current ? ' topic--current' : ''}`} onClick={() => navigate(cardTarget(u, p))}>
+      <li key={u.tag} className="topic-item">
+        <button
+          type="button"
+          className={`topic${current ? ' topic--current' : ''}${canReset ? ' topic--resettable' : ''}`}
+          onClick={() => navigate(cardTarget(u, p))}
+        >
           <Ring percent={s.percent} size={64} stroke={7} label={`${s.percent}%`}>
             <span className="topic__pct">{s.percent}%</span>
           </Ring>
@@ -78,6 +85,18 @@ export function Dashboard() {
             <span className="topic__status">{statusLine(t, s)}</span>
           </span>
         </button>
+        {canReset && (
+          <button
+            type="button"
+            className="topic__reset"
+            aria-label={t('reset.button_label', { unit: u.name })}
+            title={t('reset.button')}
+            onClick={() => setResetting(u)}
+          >
+            <IconUndo size={16} />
+            <span className="topic__reset-label">{t('reset.short')}</span>
+          </button>
+        )}
       </li>
     );
   };
@@ -152,6 +171,7 @@ export function Dashboard() {
         </div>
       </div>
       {showTour && <Tour onDone={finishTour} />}
+      <ResetUnitDialog unit={resetting} onClose={() => setResetting(null)} />
     </Layout>
   );
 }

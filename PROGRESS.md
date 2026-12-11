@@ -2,6 +2,18 @@
 
 Read this at the start of every session (CLAUDE.md section 0).
 
+## Session 5 (11 Dec 2026): reset a topic
+
+Requested: a way to go back to a topic's rules for revision. Added a **reset per topic** (CLAUDE.md "Changed 11 Dec").
+- Where: a ↺ button on each dashboard card that has progress (with the word "Reset" on tablets and phones), and a "↺ Reset this topic" link under the drill list on the drill page.
+- Always asks first: "Start {unit} again?" with Cancel / "Reset and start again".
+- What it clears: that topic's rules read, warm-up cards and drill scores (Firestore `grammar.{TAG}` deleted) and its unfinished drill answers on the device. Then it opens the topic's rules; the warm-up and drills lock again. Other topics and the streak are kept.
+- Counted in `resets.{TAG}` (count, lastAt); the admin page has a new "Times reset" column.
+- New AppText rows (page "Reset topic"): `reset.button`, `reset.button_label`, `reset.short`, `reset.title`, `reset.body`, `reset.confirm`, `reset.cancel`. No other cell changed.
+- Tests: rules test for resetting (own document only) and a browser walk-through of the reset (all pass: 558 unit, 11 rules, browser).
+- GitHub MCP tools are retired in this setup: pull requests, merges and the publish button are done with `gh api` (REST).
+
+
 ## Session 4 (15 Nov 2026): smaller first visit and caching
 
 Measured what a brand-new visitor downloads (compressed sizes):

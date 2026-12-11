@@ -165,5 +165,12 @@
   "privacy.firebase": "Fluently uses Google Firebase for sign-in and to store your progress securely.",
   "privacy.back": "Back",
   "privacy.or": "or",
-  "privacy.howto": "Questions about your data? Email me at the address above."
+  "privacy.howto": "Questions about your data? Email me at the address above.",
+  "reset.button": "Reset this topic",
+  "reset.button_label": "Reset {unit}",
+  "reset.title": "Start {unit} again?",
+  "reset.body": "This clears your progress in this topic: rules read, warm-up cards and drill scores. You start again from the rules, then the warm-up, then the drills. Your other topics and your streak stay as they are. This cannot be undone.",
+  "reset.confirm": "Reset and start again",
+  "reset.cancel": "Cancel",
+  "reset.short": "Reset"
 }

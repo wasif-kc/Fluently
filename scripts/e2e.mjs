@@ -268,6 +268,48 @@ try {
     await sctx.close();
   }
 
+  console.log('\nReset a topic');
+  {
+    await page.goto(BASE + '/grammar/subject-verb-agreement/drill/1');
+    await page.waitForSelector('.dpanel__reset');
+    await page.click('.dpanel__reset');
+    check(await page.isVisible('text=Start Subject–Verb Agreement again?'), 'the drill page has a "Reset this topic" link with a confirm box');
+    await page.click('.reset .btn--outline');
+    check(!(await page.isVisible('.reset')), 'Cancel closes the box without resetting');
+    await page.goto(BASE + '/');
+    await page.waitForSelector('.dash');
+    const sva = page.locator('.topic-item', { hasText: 'Subject–Verb Agreement' });
+    const art = page.locator('.topic-item', { hasText: 'Articles' });
+    check(await sva.locator('.topic__reset').isVisible(), 'a topic with progress has a ↺ reset button');
+    check(!(await art.locator('.topic__reset').isVisible()), 'a topic with no progress has no reset button');
+    const streakBefore = await page.textContent('.streak__n');
+    await sva.locator('.topic__reset').click();
+    await page.screenshot({ path: path.join(OUT, '15-reset-confirm.png') });
+    await page.click('.reset .btn--danger');
+    await page.waitForURL('**/grammar/subject-verb-agreement/rules');
+    await page.waitForSelector('.rules__title');
+    check((await page.textContent('.rules__title')) === 'Subject–Verb Agreement', 'after the reset, the topic opens at the start of its rules');
+    check(!(await page.isVisible('.toc__item--read')), 'no rule sections are ticked any more');
+    await page.goto(BASE + '/grammar/subject-verb-agreement/warmup');
+    await page.waitForSelector('.fc');
+    check(await page.isVisible('text=0 of 10 cards turned'), 'warm-up cards are back to 0 of 10');
+    check(await page.isDisabled('.warm__start .btn'), 'drills are locked again');
+    await page.goto(BASE + '/grammar/subject-verb-agreement/drill/1');
+    await page.waitForSelector('.locked-card');
+    check(true, 'drill 1 shows the "turn all 10 cards" lock');
+    await page.goto(BASE + '/');
+    await page.reload();
+    await page.waitForSelector('.progress-block');
+    const after = await page.locator('.progress-block dd').allTextContents();
+    check(after[0] === '0' && after[1] === '—', 'after a reload, drills completed is 0 and errors fixed is "—"');
+    check((await page.textContent('.streak__n')) === streakBefore, 'the streak is kept');
+    check(
+      await page.locator('.topic-item', { hasText: 'Subject–Verb Agreement' }).locator('text=Start with the rules').isVisible(),
+      'the topic card says "Start with the rules"',
+    );
+    await page.screenshot({ path: path.join(OUT, '16-after-reset.png'), fullPage: true });
+  }
+
   console.log('\nSign out');
   await page.goto(BASE + '/');
   await page.waitForSelector('.dash');
