@@ -1,6 +1,6 @@
 # Fluently: build brief for Claude Code
 
-**Read this whole file before writing any code.** It holds every decision made during planning (13 Nov 2026), with changes Tonim asked for after launch (15 Nov 2026, marked "Changed 15 Nov"). Follow it exactly. If something here is unclear, or a decision seems wrong, ask Tonim before changing it. If Tonim changes a decision, update this file in the same session, so nothing gets lost between sessions.
+**Read this whole file before writing any code.** It holds every decision made during planning (13 Nov 2026), with changes Tonim asked for after launch (marked "Changed 15 Nov" and "Changed 11 Dec"). Follow it exactly. If something here is unclear, or a decision seems wrong, ask Tonim before changing it. If Tonim changes a decision, update this file in the same session, so nothing gets lost between sessions.
 
 ---
 
@@ -184,6 +184,7 @@ Use **one document per student**, `users/{uid}`, to keep reads and writes low:
 ```
 
 - Each tool's progress sits under its own key (`grammar`, later `idioms`…).
+- `resets: { SVA: { count, lastAt } }` counts topic resets (see 5), for the admin page (Changed 11 Dec).
 - **Writes:**
   - Save when the student finishes a rule section, turns a card (wait about 2 seconds and save several turns together), presses Check answers, changes settings, and on sign-out or page close.
   - Do not save on every keystroke.
@@ -214,6 +215,7 @@ Use **one document per student**, `users/{uid}`, to keep reads and writes low:
   - Students active in the last 7 and 30 days.
   - Drills completed per unit.
   - Average best score per unit.
+  - Times each unit was reset (Changed 11 Dec).
   - **The list of opted-in students** (name, email, opt-in date), with a **Download CSV** button.
 - Only opted-in students appear in the email list. Never show or export emails of students who did not opt in.
 - This page is how Tonim measures the market test.
@@ -317,6 +319,7 @@ These protect the final stage:
   - Locked until **all 10 warm-up cards** in that unit have been turned.
   - Drill 1 then opens. Each further drill opens when the one before it is **finished**.
   - Finished means Check answers was pressed, whatever the score.
+- **Reset a topic** (Changed 11 Dec): so a student can revise a topic from the start. A reset clears that topic's rules read, warm-up cards and drill scores (and its unfinished drill answers on the device), then opens its rules; the warm-up and drills lock again as for a new student. Other topics and the streak are kept. It always asks first in a confirm box ("Start {unit} again?" with Cancel / "Reset and start again"). It is offered on each dashboard card that has progress and on the drill page's left panel.
 - **Retakes:** allowed at any time from the drill list. Each drill keeps its **best** score; attempts are counted. A retake starts empty.
 - **Unit ring (dashboard card and drill page):** best errors fixed across all drills in the unit ÷ total errors in the unit. **Blanks are not counted.** Show it as a % on the dashboard and as "5/22" plus "errors fixed" on the drill page.
 - **Dashboard card status line:**
@@ -380,6 +383,7 @@ Top to bottom:
    - the unit name in bold (**no tag**),
    - the status line.
    - The unit last worked on gets a teal border.
+   - A unit with progress shows a small ↺ reset button at the top right (with the word "Reset" on tablets and phones) (Changed 11 Dec, see 5).
    - Clicking a card opens that unit's rule page, or the warm-up or drill list if those were where the student last was in that unit.
 4. **"Coming Soon" heading:** one card in the same style, greyed out with a dashed border, a lock in the ring, "Phrases and Idioms" and "Coming soon". It cannot be clicked.
 5. **"Pick up where you left off"** button: large, teal, centered, showing the place it will open (e.g. "· Subject–Verb Agreement, Drill 4").
@@ -429,6 +433,7 @@ Keep this page calm, with as few distractions as possible.
 - The big progress ring ("5/22", "errors fixed").
 - The unit name in **bold** under the ring, and "{n}% of this topic complete" under that.
 - The drill list: "Drill 1 · Technology" … "Drill 10 · …". Each is marked ✓ (finished, green), ▶ (current, highlighted) or 🔒 (locked, grey). Locked drills show AppText `drill.locked` on hover.
+- Under the drill list, a small "↺ Reset this topic" link (Changed 11 Dec, see 5).
 - A small **hide button** (a « icon) at the top right of the panel folds it away; a » tab brings it back. The choice is remembered.
 - On phones the panel starts hidden and opens as a drawer.
 
@@ -593,6 +598,7 @@ When new wording is needed (sign-up screen, privacy, errors, confirm boxes, the 
 - Ring, errors-fixed % and weakest area count **errors only**.
 - Drills unlock in order after all 10 warm-up cards have been turned. Units are never locked.
 - The best score per drill is kept. Retakes are allowed.
+- Each topic can be reset to start again from the rules (asks first; keeps other topics and the streak).
 - Progress saves automatically, with no Save buttons.
 
 **Content and branding**

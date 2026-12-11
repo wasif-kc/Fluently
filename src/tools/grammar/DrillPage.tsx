@@ -13,8 +13,10 @@ import {
   IconDoubleRight,
   IconLock,
   IconPlay,
+  IconUndo,
   IconX,
 } from '../../components/Icons';
+import { ResetUnitDialog } from '../../components/ResetUnitDialog';
 import { NotFound } from '../../pages/NotFound';
 import { useUser } from '../../state/user';
 import { useT } from '../../lib/text';
@@ -62,6 +64,7 @@ function DrillPanel({
   onHide: () => void;
 }) {
   const t = useT();
+  const [resetting, setResetting] = useState(false);
   const s = unitStats(summary, progress);
   const warm = warmupDone(summary, progress);
   return (
@@ -106,6 +109,10 @@ function DrillPanel({
           );
         })}
       </ol>
+      <button type="button" className="dpanel__reset" onClick={() => setResetting(true)}>
+        <IconUndo size={15} /> {t('reset.button')}
+      </button>
+      <ResetUnitDialog unit={resetting ? summary : null} onClose={() => setResetting(false)} />
     </div>
   );
 }

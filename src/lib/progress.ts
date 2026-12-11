@@ -45,11 +45,18 @@ export interface UserDoc {
   streak: { count: number; lastDay: string };
   last: { tool: string; unit: string; page: PageKind; drill?: number } | null;
   grammar: Record<string, UnitProgress>;
+  /** How often each topic was reset, for the admin page. */
+  resets?: Record<string, { count: number; lastAt: number }>;
 }
 
 export const DEFAULT_SETTINGS: Settings = { font: 'inter', textSize: 100, dark: false };
 
 export type UnitStatus = 'start' | 'warmup' | 'unlocked' | 'drills' | 'done';
+
+/** True when a topic has anything to reset: rules read, cards turned or drills done. */
+export function hasUnitProgress(p: UnitProgress | undefined): boolean {
+  return Boolean(p?.sectionsRead?.length || p?.cardsTurned?.length || Object.keys(p?.drills ?? {}).length);
+}
 
 export interface UnitStats {
   bestFixed: number;

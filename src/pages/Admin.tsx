@@ -70,7 +70,9 @@ export default function Admin() {
       let fixed = 0;
       let total = 0;
       let students = 0;
+      let resets = 0;
       for (const u of users) {
+        resets += u.resets?.[unit.tag]?.count ?? 0;
         const recs = Object.values(u.grammar?.[unit.tag]?.drills ?? {}).filter((r) => r?.done);
         if (recs.length) students += 1;
         drills += recs.length;
@@ -79,7 +81,7 @@ export default function Admin() {
           total += r.errorsTotal;
         }
       }
-      return { name: unit.name, drills, students, avg: total ? Math.round((fixed / total) * 100) : null };
+      return { name: unit.name, drills, students, resets, avg: total ? Math.round((fixed / total) * 100) : null };
     });
     const optedIn = users
       .filter((u) => u.emailOptIn === true && u.email)
@@ -161,6 +163,7 @@ export default function Admin() {
                       <th scope="col">Students with a finished drill</th>
                       <th scope="col">Drills completed</th>
                       <th scope="col">Average best score (errors fixed)</th>
+                      <th scope="col">Times reset</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -170,6 +173,7 @@ export default function Admin() {
                         <td>{u.students}</td>
                         <td>{u.drills}</td>
                         <td>{u.avg === null ? '—' : `${u.avg}%`}</td>
+                        <td>{u.resets}</td>
                       </tr>
                     ))}
                   </tbody>
