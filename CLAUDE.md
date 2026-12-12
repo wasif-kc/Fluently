@@ -383,7 +383,7 @@ Top to bottom:
    - the unit name in bold (**no tag**),
    - the status line.
    - The unit last worked on gets a teal border.
-   - A unit with progress shows a small ↺ reset button at the top right (with the word "Reset" on tablets and phones) (Changed 11 Dec, see 5).
+   - A unit with progress shows a small ↺ reset button in the bottom-right corner, beside the status line, so a long unit name never runs under it (with the word "Reset" on tablets and phones) (Changed 11 Dec, see 5; moved from the top right on 12 Dec).
    - Clicking a card opens that unit's rule page, or the warm-up or drill list if those were where the student last was in that unit.
 4. **"Coming Soon" heading:** one card in the same style, greyed out with a dashed border, a lock in the ring, "Phrases and Idioms" and "Coming soon". It cannot be clicked.
 5. **"Pick up where you left off"** button: large, teal, centered, showing the place it will open (e.g. "· Subject–Verb Agreement, Drill 4").

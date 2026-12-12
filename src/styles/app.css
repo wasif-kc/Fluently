@@ -352,19 +352,20 @@ ins { text-decoration: none; }
 @media (hover: hover) { .topic:hover { border-color: var(--teal); transform: translateY(-1px); } }
 .topic--current { border: 2.5px solid var(--teal); padding: 19px; }
 .topic-item { position: relative; }
-.topic--resettable { padding-right: 48px; }
-.topic--current.topic--resettable { padding-right: 47px; }
+/* The reset button sits in the bottom-right corner, beside the short status line,
+   so a long topic name never runs under it. The status line keeps that corner clear. */
 .topic__reset {
-  position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; display: grid; place-items: center;
+  position: absolute; right: 10px; bottom: 10px; width: 34px; height: 32px; display: grid; place-items: center;
   border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer;
 }
 .topic__reset:hover, .topic__reset:focus-visible { background: var(--chip); color: var(--heading); }
 .topic__reset-label { display: none; }
+.topic--resettable .topic__status { padding-right: 40px; }
 @media (max-width: 1180px) {
   /* Wider cards (tablets and phones, no hover tooltips): show the word next to the icon. */
-  .topic__reset { width: auto; padding: 0 10px; gap: 5px; display: inline-flex; align-items: center; border: 1px solid var(--border); }
+  .topic__reset { width: auto; height: 30px; padding: 0 10px; gap: 5px; display: inline-flex; align-items: center; border: 1px solid var(--border); }
   .topic__reset-label { display: inline; font-size: 13px; font-weight: 600; }
-  .topic--resettable, .topic--current.topic--resettable { padding-right: 96px; }
+  .topic--resettable .topic__status { padding-right: 84px; }
 }
 .topic__text { display: grid; gap: 4px; min-width: 0; }
 .topic__name { font-weight: 700; font-size: 17.5px; color: var(--heading); line-height: 1.25; }
