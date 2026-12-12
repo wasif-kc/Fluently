@@ -11,6 +11,7 @@ Requested: a way to go back to a topic's rules for revision. Added a **reset per
 - Counted in `resets.{TAG}` (count, lastAt); the admin page has a new "Times reset" column.
 - New AppText rows (page "Reset topic"): `reset.button`, `reset.button_label`, `reset.short`, `reset.title`, `reset.body`, `reset.confirm`, `reset.cancel`. No other cell changed.
 - Tests: rules test for resetting (own document only) and a browser walk-through of the reset (all pass: 558 unit, 11 rules, browser).
+- 12 Dec: on some phones a long topic name ran under the Reset button (the phone styles cancelled the space kept for it). Moved the button to the bottom-right corner of the card, beside the short status line, which keeps that corner clear. Checked at 10 widths from 360 to 1440 px: no overlap.
 - GitHub MCP tools are retired in this setup: pull requests, merges and the publish button are done with `gh api` (REST).
 
 
