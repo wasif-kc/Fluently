@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { BrowserRouter, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AuthProvider } from './state/auth';
 import { UserProvider, useUser } from './state/user';
 import { ContentProvider, useContent } from './state/content';
@@ -9,6 +9,7 @@ import { PageErrorBoundary } from './components/PageErrorBoundary';
 import { Landing } from './pages/Landing';
 import { Dashboard } from './pages/Dashboard';
 import { NotFound } from './pages/NotFound';
+import { countStep } from './lib/funnel';
 
 // Each of these pages is downloaded only when it is opened, so the first visit stays small.
 const Setup = lazy(() => import('./pages/Setup').then((m) => ({ default: m.Setup })));
@@ -46,6 +47,13 @@ function ScrollToTop() {
   return null;
 }
 
+/** Visitors who have not signed in can open the mixed drills. Any other lesson shows the sign-in page. */
+function GuestOnly({ children }: { children: ReactNode }) {
+  const { slug } = useParams();
+  const { unitBySlug } = useContent();
+  return unitBySlug(slug)?.mixed ? children : <Landing />;
+}
+
 function AppRoutes() {
   const { status } = useUser();
   const { index, failed, retry } = useContent();
@@ -53,6 +61,7 @@ function AppRoutes() {
 
   useEffect(() => {
     if (status === 'ready') prefetchLessonPages();
+    if (status === 'signed-out') countStep('visit');
   }, [status]);
 
   if (failed)
@@ -79,6 +88,7 @@ function AppRoutes() {
         <Suspense fallback={<PageLoading />}>
           <Routes>
             <Route path="/privacy" element={<Privacy />} />
+            <Route path="/grammar/:slug/drill/:no" element={<GuestOnly><DrillPage /></GuestOnly>} />
             <Route path="*" element={<Landing />} />
           </Routes>
         </Suspense>

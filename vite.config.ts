@@ -31,6 +31,7 @@ export default defineConfig({
       '/identitytoolkit.googleapis.com': AUTH,
       '/securetoken.googleapis.com': AUTH,
       '/emulator/auth': AUTH,
+      '/v1/projects': FIRESTORE,
       '/google.firestore.v1.Firestore': { target: FIRESTORE, changeOrigin: true },
     },
   },

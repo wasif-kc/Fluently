@@ -73,7 +73,7 @@ export function RulePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fromList, section?.id]);
 
-  if (!summary) return <NotFound />;
+  if (!summary || summary.mixed) return <NotFound />; // the mixed drills have no rules
   if (failed)
     return (
       <Layout howto={t('rules.howto')}>

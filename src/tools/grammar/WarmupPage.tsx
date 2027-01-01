@@ -66,7 +66,7 @@ export function WarmupPage() {
   const [flipped, setFlipped] = useState<Set<number>>(new Set());
   const row = useRef<HTMLOListElement>(null);
 
-  if (!summary) return <NotFound />;
+  if (!summary || summary.mixed) return <NotFound />; // the mixed drills have no warm-up
   if (failed)
     return (
       <Layout howto={t('warm.howto')}>

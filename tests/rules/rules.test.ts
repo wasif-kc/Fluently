@@ -101,3 +101,32 @@ describe('admins', () => {
     await assertFails(getDocs(collection(db, 'users')));
   });
 });
+
+describe('mixed-drill totals', () => {
+  const today = () => String(Math.floor(Date.now() / 86400000));
+  const visitor = () => env.unauthenticatedContext().firestore();
+  const plus = (fields: string[], by = 1) => Object.fromEntries(fields.map((f) => [f, increment(by)]));
+
+  it('a visitor can add 1 to one of today’s counters, again and again', async () => {
+    const ref = doc(visitor(), 'funnel', today());
+    await assertSucceeds(setDoc(ref, plus(['visit']), { merge: true }));
+    await assertSucceeds(setDoc(ref, plus(['visit']), { merge: true }));
+    await assertSucceeds(setDoc(ref, plus(['finish2']), { merge: true }));
+  });
+  it('a visitor cannot do anything else', async () => {
+    const ref = doc(visitor(), 'funnel', today());
+    await assertSucceeds(setDoc(ref, plus(['visit']), { merge: true }));
+    await assertFails(setDoc(ref, plus(['visit'], 5), { merge: true }));
+    await assertFails(setDoc(ref, plus(['visit'], -1), { merge: true }));
+    await assertFails(setDoc(ref, plus(['visit', 'start1']), { merge: true }));
+    await assertFails(setDoc(ref, plus(['other']), { merge: true }));
+    await assertFails(setDoc(ref, { start1: 1 }));
+    await assertFails(setDoc(doc(visitor(), 'funnel', '1'), plus(['visit']), { merge: true }));
+    await assertFails(getDoc(ref));
+    await assertFails(getDoc(doc(visitor(), 'users/bob')));
+  });
+  it('only admins can read the totals', async () => {
+    await assertFails(getDocs(collection(as('amy', 'amy@example.com'), 'funnel')));
+    await assertSucceeds(getDocs(collection(as('boss', 'admin@example.com'), 'funnel')));
+  });
+});

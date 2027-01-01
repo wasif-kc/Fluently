@@ -13,6 +13,8 @@ The grammar tool has **12 units**. Each unit has three parts, done in order:
 2. **10 warm-up flashcards**: the student guesses the missing word, then flips the card.
 3. **10 proofreading drills**: a short IELTS-style paragraph in which the student finds and fixes planted grammar errors and fills in vocabulary blanks.
 
+Besides the 12 units there are **two mixed drills** (added 1 Jan 2027). Visitors can do them before signing in, to see what Fluently is like. Each is one longer paragraph that mixes six topics, with 6 errors and 3 blanks, and has no rule page or flashcards. They are called "Mixed drill 1" and "Mixed drill 2"; because the whole site is free, they are never called "free lessons" or a "trial" (CLAUDE.md 3.8).
+
 **Who it is for:** IELTS Academic candidates at beginner to intermediate level. The tone is academic but not dry. Examples are everyday and easy to relate to. Difficulty rises gently, and the drills must never feel punishing.
 
 **Owner:** Tonim (IELTS tutor, Sylhet, Bangladesh).
@@ -30,6 +32,7 @@ The grammar tool has **12 units**. Each unit has three parts, done in order:
      - 73 were applied as suggested, 11 with changes and 3 in part. 2 were not applied, with reasons.
      - 54 further fixes of the same kinds were also made.
      - Rows changed in that review say so in their `notes` column ("Expert review Nov 2026: …").
+- **1 Jan 2027:** the two mixed drills were added (new `MixedDrills` sheet; 2 Drills, 12 Errors and 6 Blanks rows, tags MIX1 and MIX2). Their `notes` say "Mixed drill, added 1 Jan 2027". No existing content row changed.
 - **Do not change content rows.** If something looks wrong, tell Tonim and let him decide.
 - **Exception:** new rows may be added to the **AppText** sheet for new on-screen wording.
 
@@ -68,6 +71,14 @@ The grammar tool has **12 units**. Each unit has three parts, done in order:
 | Planted errors | 265 |
 | Blanks | 259 |
 | Further-study rows | 47 (22 with links; 25 are placeholders and stay hidden) |
+| Mixed drills (outside the units) | 2 drills, 12 errors, 6 blanks |
+
+**The two mixed drills:**
+
+| Order | Tag (internal only) | Name | Topic | Topics mixed in (from `error_tag`) |
+|---|---|---|---|---|
+| 1 | MIX1 | Mixed drill 1 | Fast food (Task 2) | Tenses, Subject–Verb Agreement, Conjunctions, Countable and Uncountable Nouns, Articles, Dependent Prepositions |
+| 2 | MIX2 | Mixed drill 2 | Travel to work (Task 1, a bar chart) | Comma Splices, Task 1 Data Language, Relative Clauses, Passive Voice, Word Form, Parallel Structure |
 
 ---
 
@@ -84,6 +95,11 @@ A short guide for Tonim. Not read by the app.
 ### Units
 - One row per unit: `order`, `tag`, `unit_name`, `summary`.
 - The auto count columns and `content_status` are not read by the app.
+
+### MixedDrills
+- The two drills open without sign-in. Columns: `order`, `tag` (MIX1, MIX2), `drill_name` ("Mixed drill 1"), `summary`.
+- Each has exactly one row in Drills (`MIX1-01`, `MIX2-01`), with its errors and blanks in Errors and Blanks. No rules, flashcards or further-study links.
+- Students see the title as **"Mixed drill 1 · Fast food"**.
 
 ### Rules
 - One row per block, shown in `order` within each unit.
@@ -127,10 +143,11 @@ A short guide for Tonim. Not read by the app.
 - One row per planted error. Columns: `error_id` (SVA-04-E1), `drill_id`, `sentence_no`, `wrong_text`, `accepted_fixes`, `hint`, `explanation`, `error_tag`, `is_review`, `status`, `notes`.
 - `wrong_text` is the exact words or punctuation to fix. It appears **exactly once**, as whole words, in its sentence.
 - `accepted_fixes` lists every correct replacement for `wrong_text`, separated by ` | `. The first one is the main answer, shown as "Correct:" in the results.
-- `hint` is shown by the Hint button (one error at a time, at most 2 per drill).
+- `hint` is shown by the Hint button (one error at a time, at most 2 per drill; no limit in the two mixed drills).
 - `explanation` is shown in the results for **every** error, including ones answered correctly. It cites rules as "(Rule 4)" or "(Unit 2, Rule 4)".
 - `is_review = Y` marks a review error from an earlier unit. These appear only in drills 8–10, and their hints start with "Review (TAG):".
 - No sentence contains more than one planted error. The longest `wrong_text` is 6 tokens (words or punctuation marks).
+- In the mixed drills, `error_tag` must be a unit tag (SVA, ART …). After both drills, the units whose errors were missed are suggested as topics to practice next.
 
 ### Blanks
 - One row per `[[B#]]`. Columns: `blank_id` (SVA-04-B1), `drill_id`, `token`, `sentence_no`, `accepted_answers`, `level` (auto), `first_letter`, `word_class`, `meaning`, `display_hint` (auto), `status`, `notes`.
@@ -168,6 +185,8 @@ Students never see the level names.
   - the UN projection that about two-thirds of people will live in cities by 2050,
   - Singapore's road charging.
 
+**The mixed drills** are longer: 8 sentences, 6 errors (one per topic, at most one per sentence) and 3 blanks, at the Guided level (the error count is shown, and the blank tooltip gives the first letter and meaning). They follow the same rule: no invented statistics about real countries.
+
 **Blank tooltip format (CLAUDE.md 2.2):**
 - Drills 1–3: `first letter: s or f · meaning: …`
 - Drills 4–7: `adjective · meaning: …`
@@ -189,6 +208,7 @@ The app's content script must check rules 1–6 and stop with a plain message if
 8. When a blank follows "a" or "an", every accepted answer matches that article.
 9. Fixes and answers accept both UK and US spellings.
 10. Every accepted fix, placed into its sentence, gives a fully correct sentence. This has been checked for all of them.
+11. There are exactly 2 mixed drills. Each has exactly 1 drill with 5–6 errors, and every `error_tag` in them is a unit tag. The content script checks this too.
 
 ---
 
@@ -205,6 +225,8 @@ The app's content script must check rules 1–6 and stop with a plain message if
 3. Blanks sheet: add one row per blank.
 
 The new drill unlocks after the one before it, just like the others.
+
+**To change a mixed drill:** edit its rows in Drills, Errors and Blanks (drill IDs `MIX1-01` and `MIX2-01`). Keep 5–6 errors, and give each error an `error_tag` from the Units sheet. The names and summaries are in the MixedDrills sheet.
 
 ---
 

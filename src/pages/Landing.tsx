@@ -1,5 +1,10 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../state/auth';
+import { useUser } from '../state/user';
+import { useContent } from '../state/content';
+import { nextMixedDrill, unitPath } from '../lib/paths';
+import { hasUnitProgress, suggestedTopics, unitStats } from '../lib/progress';
+import { IconArrowRight } from '../components/Icons';
 import { useT } from '../lib/text';
 import { Layout } from '../components/Layout';
 import { Logo } from '../components/Logo';
@@ -20,12 +25,54 @@ function GoogleG() {
 export function Landing() {
   const t = useT();
   const { signIn, error } = useAuth();
+  const navigate = useNavigate();
+  const { data } = useUser();
+  const { index } = useContent();
+  const units = index?.units ?? [];
+  const mixed = index?.mixedDrills ?? [];
+  const next = nextMixedDrill(mixed, data?.grammar);
+  const started = mixed.some((l) => hasUnitProgress(data?.grammar?.[l.tag]));
+  const finished = mixed.length > 0 && !next;
+  const scores = mixed.map((m) => unitStats(m, data?.grammar?.[m.tag]));
+  const sum = (ns: number[]) => ns.reduce((a, b) => a + b, 0);
+  const topics = suggestedTopics(units, mixed, data?.grammar).slice(0, 3);
   return (
-    <Layout howto={t('land.howto')} className="app--landing">
+    <Layout howto={finished ? undefined : t('land.howto') /* the page already asks for sign-in */} className="app--landing">
       <section className="landing">
         <div className="landing__card">
           <Logo big />
-          <p className="landing__desc">{t('land.description')}</p>
+          {finished && (
+            <>
+              <h1 className="landing__done">
+                {t('land.done_title', { fixed: sum(scores.map((s) => s.bestFixed)), total: sum(scores.map((s) => s.errorsTotal)) })}
+              </h1>
+              {topics.length > 0 ? (
+                <div className="landing__topics">
+                  <p>{t('land.done_topics')}</p>
+                  <ul>
+                    {topics.map((u) => (
+                      <li key={u.tag} className="chip">{u.name}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <p className="landing__desc">{t('land.done_perfect')}</p>
+              )}
+            </>
+          )}
+          <p className="landing__desc">
+            {finished ? t('land.done_text', { topics: units.length, drills: sum(units.map((u) => u.drills.length)) }) : t('land.description')}
+          </p>
+          {finished && <p className="landing__free">{t('land.done_free')}</p>}
+          {next && (
+            <div className="landing__try">
+              <button type="button" className="btn btn--primary btn--xl landing__start" onClick={() => navigate(unitPath(next.slug, 'drill'))}>
+                {t(started ? 'land.continue' : 'land.try')} <IconArrowRight size={20} />
+              </button>
+              <p>{t('land.try_note')}</p>
+            </div>
+          )}
+          {next && FIREBASE_READY && <p className="landing__or">{t('land.or')}</p>}
           {FIREBASE_READY ? (
             <button type="button" className="btn btn--google" onClick={() => void signIn()}>
               <GoogleG />
@@ -34,6 +81,7 @@ export function Landing() {
           ) : (
             <p className="landing__error" role="alert">{t('err.setup')}</p>
           )}
+          {finished && <p className="landing__note">{t('land.done_note')}</p>}
           {error && (
             <p className="landing__error" role="alert">
               {t('land.signin_failed')}

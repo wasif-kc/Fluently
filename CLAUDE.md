@@ -1,6 +1,6 @@
 # Fluently: build brief for Claude Code
 
-**Read this whole file before writing any code.** It holds every decision made during planning (13 Nov 2026), with changes Tonim asked for after launch (marked "Changed 15 Nov" and "Changed 11 Dec"). Follow it exactly. If something here is unclear, or a decision seems wrong, ask Tonim before changing it. If Tonim changes a decision, update this file in the same session, so nothing gets lost between sessions.
+**Read this whole file before writing any code.** It holds every decision made during planning (13 Nov 2026), with changes Tonim asked for after launch (marked "Changed 15 Nov", "Changed 11 Dec" and "Changed 1 Jan 2027"). Follow it exactly. If something here is unclear, or a decision seems wrong, ask Tonim before changing it. If Tonim changes a decision, update this file in the same session, so nothing gets lost between sessions.
 
 ---
 
@@ -34,6 +34,7 @@
 - Name: **Fluently**.
 - Top bar, left side: "Fluently" in large bold type, followed by a smaller "· IELTS". **No tagline** (Changed 15 Nov: the tagline "Prepare for IELTS like never before." was removed).
 - Fluently is made and run by one person, so on-screen wording says **I / me**, never we / us (Changed 15 Nov). Error messages are neutral ("This lesson couldn't load…").
+- **The whole platform is free** (Changed 1 Jan 2027). Never write "free lesson", "trial", "unlock" or "upgrade": they suggest a payment after sign-in. The word "free" may only describe all of Fluently. Sign-in is described as what it is: a way to save progress and open the 12 topics.
 - Footer of every page, small grey text on the right: **"Developed by Kishoar Wasif Chowdhury"**.
 - Colours: navy `#1f3a5f`, teal `#1a9e8f`, light teal `#e8f6f4`, page background `#f6f8fb`, border `#e3e8ef`, muted text `#6b7a8c`, error red `#d93a3a`, success green `#1f9d55`, hint yellow `#ffc94d`.
 - Default font: Inter.
@@ -61,6 +62,11 @@
 - Columns: `order`, `tag`, `unit_name`, `summary`.
 - `tag` (SVA, ART, TNS…) is for the database and code only. **Students never see a tag.** Show `unit_name`.
 - Ignore the count and `content_status` columns.
+
+**MixedDrills** (Changed 1 Jan 2027, see 3.8)
+- Columns: `order`, `tag` (MIX1, MIX2), `drill_name` ("Mixed drill 1"), `summary`.
+- Exactly 2 rows. Each has exactly one drill in Drills (`MIX1-01`, `MIX2-01`), with its errors and blanks in Errors and Blanks, and no rules or flashcards.
+- In a mixed drill, each error's `error_tag` must be a tag from Units: it decides which topic is suggested after the drill.
 
 **Rules**
 - Columns: `block_id`, `unit_tag`, `order`, `section`, `block_type`, `title`, `content`, `status`.
@@ -143,6 +149,7 @@ These keep internal codes away from students:
 ### 3.2 Content pipeline (Excel → app)
 
 1. A Node script, `scripts/build-content.mjs`, reads the Excel file with the `xlsx` (SheetJS) package. It writes JSON files to `public/content/grammar/`: one `index.json` (units, AppText, overview) and one file per unit (`SVA.json`, …). Students download only the unit they open.
+   - The two mixed drills (3.8) are built like units, with no rules or cards and one drill each: `MIX1.json` and `MIX2.json`, listed in `index.json` under `mixedDrills` (separate from `units`) with `mixed: true`. Their drill title is "Mixed drill 1 · Fast food", and each error also carries `topic` (its `error_tag`).
 2. Tonim's command to update content is **`npm run content`**. After it, run **`npm run deploy`** to publish.
 3. The script **checks the content** and stops with a plain-English message naming the row if any of these fail:
    - Every ID is unique.
@@ -154,6 +161,7 @@ These keep internal codes away from students:
    - Table rows have equal cell counts.
    - Example lines start with ✓ or ✗.
    - Every `text_id` the code uses exists in AppText. If one is missing, warn and use the built-in default.
+   - Mixed drills: exactly 2, each with exactly 1 drill of 5–6 errors, and every `error_tag` is a tag in Units (other drills have 1–3 errors).
 4. A content `version` (date and time of the build) is written into `index.json`.
 
 ### 3.3 Student data (Firestore)
@@ -185,19 +193,22 @@ Use **one document per student**, `users/{uid}`, to keep reads and writes low:
 
 - Each tool's progress sits under its own key (`grammar`, later `idioms`…).
 - `resets: { SVA: { count, lastAt } }` counts topic resets (see 5), for the admin page (Changed 11 Dec).
+- Mixed drills (3.8) are saved as `grammar.MIX1` and `grammar.MIX2`, in the same shape, with one extra field per drill: `missed`, the topics (unit tags) whose errors were not fixed in the last attempt (Changed 1 Jan 2027).
 - **Writes:**
   - Save when the student finishes a rule section, turns a card (wait about 2 seconds and save several turns together), presses Check answers, changes settings, and on sign-out or page close.
   - Do not save on every keystroke.
-- **Unfinished drills:** answers and the clock are kept only on the student's device (local storage, per drill), so they survive a page refresh. They are cleared when the drill is checked.
+- **Unfinished drills:** answers and the clock are kept only on the student's device (local storage, per drill), so they survive a page refresh. They are cleared when the drill is checked. Unfinished mixed-drill answers use one device key for everyone, so signing in part-way loses nothing.
+- **Visitors who have not signed in** (3.8): their mixed-drill progress and streak stay on the device (`fluently:guest`), in the same shape as the account.
 - **Security rules:**
   - A signed-in student can read and write only their own `users/{uid}` document.
   - Students cannot read other students' documents.
   - Only admin emails (see 3.5) can read all users.
+  - `funnel/{day}` (3.8): anyone may add exactly 1 to one of the five counters in today's document and change nothing else. Only admins can read it. Nobody can delete it.
   - Write the rules file and test it with the Firebase emulator.
 
 ### 3.4 Sign-in and first visit
 
-1. The landing page (not signed in) shows the logo, a short 2-line description, a **"Continue with Google"** button and a link to the Privacy page.
+1. The landing page (not signed in) shows the logo, a short 2-line description, a large teal **"Start practicing"** button that opens Mixed drill 1 without sign-in (Changed 1 Jan 2027, see 3.8), a **"Continue with Google"** button and a link to the Privacy page.
 2. **On first sign-in only**, a short "Set up your profile" screen appears:
    - "What should we call you?" The name field is pre-filled with the Google first name and can be edited. Maximum 30 characters.
    - Checkbox, **unticked by default**: "Send me new lessons and updates by email." Ticking it records `emailOptIn = true` and the time.
@@ -216,6 +227,7 @@ Use **one document per student**, `users/{uid}`, to keep reads and writes low:
   - Drills completed per unit.
   - Average best score per unit.
   - Times each unit was reset (Changed 11 Dec).
+  - Mixed drills, last 30 days (Changed 1 Jan 2027): visitors, and how many started and finished each mixed drill, beside the number of new students. These are anonymous totals; anyone could inflate them on purpose, so treat them as a guide.
   - **The list of opted-in students** (name, email, opt-in date), with a **Download CSV** button.
 - Only opted-in students appear in the email list. Never show or export emails of students who did not opt in.
 - This page is how Tonim measures the market test.
@@ -237,6 +249,43 @@ Use **one document per student**, `users/{uid}`, to keep reads and writes low:
 - Add the hosting address to Firebase Auth's "authorized domains".
 - Meta title: "Fluently · IELTS practice". Add a simple description and a favicon (a teal "F").
 - **Keep the first visit small** (added 15 Nov): the database code (Firestore) and each page load only when needed; Google's sign-in helper loads only when "Continue with Google" is pressed. Caching (`firebase.json`): pages and `/content/**` are `public, max-age=0, s-maxage=86400` (browsers always check, so updates show at once; Firebase's network keeps a copy, cleared on every publish, and answers "unchanged" (304) when nothing changed); `/assets/**` (file names change with every change) are kept for a year; a missing old asset returns 404, and the app reloads itself once if a tab asks for a file from an older version.
+
+### 3.8 Two mixed drills before sign-in (Changed 1 Jan 2027)
+
+People left because they had to sign in with Google before seeing anything. Visitors can now do two drills first, then are invited to sign in.
+
+**Naming.** Call them **"Mixed drill 1"** and **"Mixed drill 2"** everywhere, including web addresses (`/grammar/mixed-drill-1/drill/1`). Follow the wording rule in section 1: never "free lesson", "trial", "unlock" or "upgrade".
+
+**What a visitor sees**
+1. **First page:** the description, a large teal **"Start practicing →"** button, "No sign-in needed for the first two mixed drills." under it, a small "or" with a thin line on each side, then "Continue with Google" and Privacy. After one drill, the button says **"Continue practicing"**; the rest stays the same.
+2. **Mixed drill 1** opens straight on the normal drill page: **no rules, no flashcards**. One longer paragraph with 5–6 errors and 3 blanks, mixing several topics. The left panel lists the two mixed drills and has no reset link. The top bar has a small **"Sign in"** button.
+3. **Hints have no limit** here (label "Tap for a hint"). Each click moves on to the next unfixed error, then starts again from the first. Everywhere else the limit is still 2.
+4. **Results:** the normal pop-up, plus one quiet line at the end (`res.guest`). The button is "Next drill" after Mixed drill 1 and **"See what to practice next"** after Mixed drill 2.
+5. **Sign-in page after both drills:** the visitor's own score ("You fixed {fixed} of {total} errors"), up to 3 topics they made mistakes in (or `land.done_perfect` if they fixed every error), what sign-in gives them, **"Everything on Fluently is free."** in bold on its own line (slightly larger, with a clear gap above and below), the Google button and a short note about emails. The footer how-to line is left out, so the page asks for sign-in only once.
+6. **After sign-in:** scores and streak are in the account. A new student's "Start your first topic" opens a topic they made mistakes in.
+
+Every other topic still asks for sign-in; any other lesson address shows the first page. Signed-in lessons keep their rules, flashcards and 2-hint limit. Rules and warm-up addresses for a mixed drill show "Page not found".
+
+**Gentle sign-up nudges, and their limits**
+- The visitor's own score and the topics to practice next, on the sign-in page after both drills.
+- "Want to keep this result?", one line at the end of each results pop-up.
+- "No email updates unless you ask for them", under the Google button.
+- The first topic chosen from their mistakes, on a new student's dashboard.
+- **No pop-ups, countdowns, invented numbers, reviews or "only today" messages. Nothing may block or interrupt a drill.**
+
+**Progress**
+- Before sign-in it stays on the device under `fluently:guest` (3.3), in the same shape as the account (`grammar.MIX1`, `grammar.MIX2`, `streak`).
+- At sign-in, a **new student** gets it copied into the new account (the streak starts from it); an **existing student** gets only the mixed drills their account doesn't have. Then the device copy is cleared.
+- Finishing a mixed drill saves `missed` with the score. It does not change `last`, so "Pick up where you left off" still means a topic.
+- Mixed drills count in the dashboard totals but are **never the weakest area**. Students who tried them see both cards under a "Mixed drills" heading on the dashboard.
+
+**Content:** the `MixedDrills` sheet lists the two drills (2.1). Their rows in Drills, Errors and Blanks use the tags `MIX1` and `MIX2`; `error_tag` decides which topic is suggested.
+
+**Anonymous counting** (`src/lib/funnel.ts`)
+- Counts `visit`, `start1`, `finish1`, `start2` and `finish2`, once per device, for visitors who have not signed in only.
+- Daily totals are stored in `funnel/{day}`, where day is the number of days since 1 Jan 1970 (UTC). Each count is one small web request to Firestore, so visitors still don't download the database code.
+- No names, emails or other personal details. Security rules in 3.3; the admin page shows the last 30 days (3.5).
+- **The new security rules must be published with the site.** The publish button and `npm run deploy` both do this.
 
 ---
 
@@ -329,14 +378,14 @@ These protect the final stage:
   - "{n} of 10 drills" (some drills done)
   - "Completed" (all done)
 - **Progress block stats (dashboard):**
-  - Drills completed: the number of drills with `done = true`, across all units.
+  - Drills completed: the number of drills with `done = true`, across all units (the two mixed drills included).
   - Errors fixed %: best errors fixed ÷ errors total, over **finished drills only**. Blanks are not counted.
-  - Weakest area: among units with at least one finished drill, the one with the lowest errors-fixed % (finished drills only). If two units tie, the one earlier in the order wins. Show "—" until any drill is finished.
+  - Weakest area: among units with at least one finished drill, the one with the lowest errors-fixed % (finished drills only). If two units tie, the one earlier in the order wins. Show "—" until any drill is finished. The mixed drills mix many topics, so they are never the weakest area (Changed 1 Jan 2027).
 - **Streak:**
-  - Count a day when the student **finishes at least one drill** that day, using the student's own local date.
+  - Count a day when the student **finishes at least one drill** that day (a mixed drill counts too, also before sign-in), using the student's own local date.
   - Finishing a drill on the day after `lastDay` adds 1. Finishing on the same day changes nothing. A gap of more than one day resets the streak to 1.
   - Show the current count. If the last finished day is before yesterday, show 0.
-- **"Pick up where you left off":** opens `last` (the last unit and page visited, and the drill if it was a drill page). For a new student it reads "Start your first topic" and opens Subject–Verb Agreement → Rules.
+- **"Pick up where you left off":** opens `last` (the last unit and page visited, and the drill if it was a drill page). For a new student it reads "Start your first topic" and opens Subject–Verb Agreement → Rules; if they did the mixed drills first, it opens the first topic they made a mistake in (Changed 1 Jan 2027).
 
 ---
 
@@ -351,7 +400,9 @@ These protect the final stage:
   2. **Streak badge (dashboard only):** shown only on the dashboard, not on other pages (Changed 15 Nov). A fire icon with a gentle flicker animation and the day count, e.g. "🔥 5 day streak". It is styled as a warm orange pill with a soft glow. Hover or tap shows AppText `bar.streak_tip`. Turn the animation off if the device asks for reduced motion.
   3. **Profile:** avatar circle with initial, name and ▼, which opens the profile menu.
 
-**Footer:** an ⓘ icon with the page's how-to line (AppText) on the left, shown as **short numbered steps** (1, 2, 3, one per sentence) in a light teal box so it is easy to notice (Changed 15 Nov), and "Developed by Kishoar Wasif Chowdhury" small on the right.
+**Visitors who have not signed in** (in the mixed drills, 3.8) see a small outlined **"Sign in"** button on the right of the top bar instead (Changed 1 Jan 2027).
+
+**Footer:** an ⓘ icon with the page's how-to line (AppText) on the left, shown as **short numbered steps** (1, 2, 3, one per sentence) in a light teal box so it is easy to notice (Changed 15 Nov), and "Developed by Kishoar Wasif Chowdhury" small on the right. The credit stays on the right even on a page with no how-to line.
 
 **Settings:** there is **no settings page and no display panel on any page**. All settings live in the profile menu.
 
@@ -385,8 +436,9 @@ Top to bottom:
    - The unit last worked on gets a teal border.
    - A unit with progress shows a small ↺ reset button in the bottom-right corner, beside the status line, so a long unit name never runs under it (with the word "Reset" on tablets and phones) (Changed 11 Dec, see 5; moved from the top right on 12 Dec).
    - Clicking a card opens that unit's rule page, or the warm-up or drill list if those were where the student last was in that unit.
-4. **"Coming Soon" heading:** one card in the same style, greyed out with a dashed border, a lock in the ring, "Phrases and Idioms" and "Coming soon". It cannot be clicked.
-5. **"Pick up where you left off"** button: large, teal, centered, showing the place it will open (e.g. "· Subject–Verb Agreement, Drill 4").
+4. **"Mixed drills" heading** (Changed 1 Jan 2027, see 3.8): only for students who tried the mixed drills. Their two cards, in the same style, with "Not started yet" or "Completed". No reset button.
+5. **"Coming Soon" heading:** one card in the same style, greyed out with a dashed border, a lock in the ring, "Phrases and Idioms" and "Coming soon". It cannot be clicked.
+6. **"Pick up where you left off"** button: large, teal, centered, showing the place it will open (e.g. "· Subject–Verb Agreement, Drill 4").
 
 ### 6.4 Rule page
 
@@ -436,6 +488,7 @@ Keep this page calm, with as few distractions as possible.
 - Under the drill list, a small "↺ Reset this topic" link (Changed 11 Dec, see 5).
 - A small **hide button** (a « icon) at the top right of the panel folds it away; a » tab brings it back. The choice is remembered.
 - On phones the panel starts hidden and opens as a drawer.
+- **In a mixed drill** (3.8): "{n}% of this drill complete", the list shows the two mixed drills (none locked), and there is no reset link.
 
 **Main area:**
 - Header row, left:
@@ -457,7 +510,7 @@ Keep this page calm, with as few distractions as possible.
 **Hint button rules:**
 - Each click shows a small hint bubble just above the button, containing the `hint` of **one** planted error that is not yet correctly fixed. Use the first such error in reading order. The app checks this silently with the grading rules.
 - The bubble stays until it is closed or another hint is opened.
-- **Maximum 2 hints per attempt.** The label counts down "2 hints left" → "1 hint left" → "No hints left", and the button then greys out.
+- **Maximum 2 hints per attempt** (no limit in the two mixed drills, see 3.8). The label counts down "2 hints left" → "1 hint left" → "No hints left", and the button then greys out.
 - If every error is already fixed when the student clicks, show "Your corrections look good so far. Check the blanks, then press Check answers." This does not use up a hint.
 - Hints never cover blanks. Blanks have their own (?).
 
@@ -495,11 +548,13 @@ Keep this page calm, with as few distractions as possible.
 - Footer:
   - "Review this drill" (outlined): closes the modal and shows the marked paragraph.
   - **"Next drill →"** (teal), or "Back to dashboard" after drill 10.
+- **Mixed drills** (3.8): for a visitor who has not signed in, one quiet line sits above the footer: "Want to keep this result? You can sign in at any time. Everything on Fluently is free." The button is "Next drill" after Mixed drill 1 and "See what to practice next" after Mixed drill 2 (Changed 1 Jan 2027).
 
 ### 6.8 Privacy page
 
 Plain and short, written as I / me. It covers:
 - what is stored: Google name, email and progress;
+- for visitors who practice without signing in: their answers and progress stay on their own device until they sign in, and the site counts visits and starts and finishes of the two mixed drills as daily totals only, with no personal details (AppText `privacy.guest`, under "What I store") (Changed 1 Jan 2027);
 - why it is stored;
 - that emails are used for updates **only if the student opted in**;
 - how to opt out (the profile menu switch);
@@ -539,6 +594,8 @@ The sheet already contains rows for the dashboard, top bar, profile menu, rule p
 
 When new wording is needed (sign-up screen, privacy, errors, confirm boxes, the empty-blanks note, the all-errors-fixed hint message, status lines), **add rows to AppText** with clear `text_id`s, keep a built-in default in the code, and tell Tonim.
 
+Rows added for the mixed drills (Changed 1 Jan 2027, pages "Landing page", "Top bar", "Mixed drills", "Results pop-up", "Dashboard", "Privacy page"): `land.try`, `land.continue`, `land.try_note`, `land.or`, `land.done_title`, `land.done_topics`, `land.done_perfect`, `land.done_text`, `land.done_free`, `land.done_note`, `bar.signin`, `mixed.complete`, `mixed.keep_going`, `mixed.hints`, `res.guest`, `mixed.not_started`, `dash.mixed`, `privacy.guest`. After Mixed drill 1 the button uses the existing `drill.next` ("Next drill").
+
 ---
 
 ## 9. Build order (one stage at a time; show Tonim after each)
@@ -574,6 +631,11 @@ When new wording is needed (sign-up screen, privacy, errors, confirm boxes, the 
 
 ## 11. Decisions already settled (do not reopen unless Tonim asks)
 
+**Sign-in and wording**
+- Visitors can do Mixed drill 1 and Mixed drill 2 without signing in; every topic needs sign-in (3.8).
+- The whole site is free: never "free lesson", "trial", "unlock" or "upgrade".
+- Sign-up nudges stay gentle: no pop-ups, countdowns, invented numbers or reviews, and nothing that blocks a drill.
+
 **Dashboard and layout**
 - Unit tags (SVA, ART…) are never shown to students.
 - No Continue button in the progress block. The streak is in the top bar, not in the block, and only on the dashboard.
@@ -587,7 +649,7 @@ When new wording is needed (sign-up screen, privacy, errors, confirm boxes, the 
 - The left panel on the drill page can be hidden.
 - No sentence numbers, no sentence locations, no blank counts and no Task 1/Task 2 labels are shown.
 - The clock counts up only, with no time limit.
-- Hints: at most 2 per drill, one error each. Blank (?) tooltips are free and plain.
+- Hints: at most 2 per drill, one error each (no limit in the two mixed drills). Blank (?) tooltips are free and plain.
 
 **Results**
 - The results pop-up explains every error, even correct ones. Blanks show answers only.
@@ -595,11 +657,11 @@ When new wording is needed (sign-up screen, privacy, errors, confirm boxes, the 
 - Answer comparison ignores capital letters and extra spaces, but not punctuation.
 
 **Progress**
-- Ring, errors-fixed % and weakest area count **errors only**.
+- Ring, errors-fixed % and weakest area count **errors only**. Mixed drills are never the weakest area.
 - Drills unlock in order after all 10 warm-up cards have been turned. Units are never locked.
 - The best score per drill is kept. Retakes are allowed.
 - Each topic can be reset to start again from the rules (asks first; keeps other topics and the streak).
-- Progress saves automatically, with no Save buttons.
+- Progress saves automatically, with no Save buttons. Progress made before sign-in moves into the account.
 
 **Content and branding**
 - The Excel is the single source of content. All rows are approved; FurtherStudy rows without links stay hidden.
