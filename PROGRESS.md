@@ -4,12 +4,12 @@ Read this at the start of every session (CLAUDE.md section 0).
 
 ## Session 6 (1 Jan 2027): two mixed drills before sign-in
 
-Requested: let visitors try two drills before asking for Gmail, with neutral wording because the whole site is free, and gentle reasons to sign up (CLAUDE.md 3.8). **Not published yet: Tonim reviews it first.**
+Requested: let visitors try two drills before asking for Gmail, with neutral wording because the whole site is free, and gentle reasons to sign up (CLAUDE.md 3.8). **Approved by Tonim and published on 1 Jan 2027** (PR #10; the publish run also released the new security rules). Checked on the live site on a computer and a phone, with the visitor count blocked so the check wasn't counted.
 - Mixed drill 1 "Fast food" (Task 2): tenses, agreement, conjunctions, countable nouns, articles, prepositions. Mixed drill 2 "Travel to work" (Task 1, a bar chart): comma splices, data language, relative clauses, passive, word form, parallel structure. Each has 6 errors, 3 blanks and no hint limit. No rules or flashcards.
 - Excel: new `MixedDrills` sheet; 2 Drills, 12 Errors and 6 Blanks rows (tags MIX1, MIX2); one sentence added to the README sheet. 18 new AppText rows: `land.try`, `land.continue`, `land.try_note`, `land.or`, `land.done_*` (6), `bar.signin`, `mixed.*` (4), `res.guest`, `dash.mixed`, `privacy.guest`. No existing row changed.
 - New anonymous daily counters (`src/lib/funnel.ts`, `funnel/{day}`), shown on the admin page. **The new security rules must be published with the site** (the publish button and `npm run deploy` both do this).
 
-To approve: the two paragraphs, and the new privacy paragraph (`privacy.guest`). After publishing: try the real Google sign-in once on a phone and once on a computer (the tests use a pretend sign-in).
+Still to do: Tonim tries the real Google sign-in once on a phone and once on a computer (the tests use a pretend sign-in).
 - Built from Tonim's plan (PLAN_LANDING_PAGE) and the patch made for it; applied cleanly on main (PR #9). As Tonim asked, the plan is not kept as a separate file: everything in it is now in CLAUDE.md (sections 1, 2.1, 3.2–3.5, 3.8, 5, 6.1, 6.3, 6.6–6.8, 8 and 11), `docs/IELTS_Grammar_Project_Brief.md`, `HOW-TO-UPDATE.md` and `README.md`.
 - Added while checking: the "Developed by" line now stays on the right when a page has no how-to line (the sign-in page after both drills); the browser test checks it, looks for "free lesson / trial / unlock / upgrade" on the first page, the results and the sign-in page, and takes a picture of the end of the results.
 - Checked against the real database: the count request is understood and, until the new rules are published, refused (so nothing was stored).
