@@ -42,5 +42,13 @@ The first time, the button needs a one-off key from Firebase (a "service account
 
 It unlocks after the drill before it, like the others.
 
+## Changing the two mixed drills (the ones visitors try before signing in)
+- Their rows are in the **Drills**, **Errors** and **Blanks** sheets, with the drill IDs `MIX1-01` and `MIX2-01`. Their names and summaries are in the **MixedDrills** sheet.
+- Keep 5 or 6 errors in each. Give every error an `error_tag` from the Units sheet (SVA, ART …): it decides which topics visitors are told to practice next.
+- Call them "mixed drills" in any wording. The whole site is free, so never "free lesson", "trial" or "unlock".
+
+## Visitor numbers
+The admin page shows, for the last 30 days, how many visitors came and how many started and finished each mixed drill. These are anonymous daily totals, so treat them as a guide.
+
 ## Changing on-screen wording
 Every heading, button and instruction is in the **AppText** sheet. Change the `text` column only; keep the `text_id`. Words in curly brackets like `{name}` are filled in by the website, so keep them.

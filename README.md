@@ -1,6 +1,6 @@
 # Fluently
 
-A free IELTS self-study platform. Tool 1: Grammar (12 units: rules, warm-up cards and proofreading drills).
+A free IELTS self-study platform. Tool 1: Grammar (12 units: rules, warm-up cards and proofreading drills). Visitors can try two mixed drills before signing in with Google.
 
 - **Build brief:** [CLAUDE.md](CLAUDE.md) (always wins) and [docs/IELTS_Grammar_Project_Brief.md](docs/IELTS_Grammar_Project_Brief.md)
 - **Progress notes:** [PROGRESS.md](PROGRESS.md)
