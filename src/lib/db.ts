@@ -4,6 +4,7 @@ import {
   collection,
   deleteField,
   doc,
+  documentId,
   getDocs,
   increment,
   initializeFirestore,
@@ -11,12 +12,15 @@ import {
   onSnapshot,
   persistentLocalCache,
   persistentMultipleTabManager,
+  query,
   setDoc,
   updateDoc,
+  where,
   type Firestore,
 } from 'firebase/firestore';
 import { app } from '../firebase';
 import { USE_EMULATORS } from '../config';
+import { FUNNEL_STEPS, funnelDay, type FunnelDay } from './funnel';
 
 let db: Firestore | null = null;
 
@@ -77,4 +81,13 @@ export function resetUnit(uid: string, tag: string, pointLastHere: boolean): Pro
 export async function listUsers(): Promise<unknown[]> {
   const snap = await getDocs(collection(getDb(), 'users'));
   return snap.docs.map((d) => d.data());
+}
+
+/** mixed-drills totals for the last `days` days (admin page only). */
+export async function funnelTotals(days: number): Promise<FunnelDay> {
+  const from = String(funnelDay() - days + 1);
+  const snap = await getDocs(query(collection(getDb(), 'funnel'), where(documentId(), '>=', from)));
+  const sum: FunnelDay = {};
+  for (const d of snap.docs) for (const s of FUNNEL_STEPS) sum[s] = (sum[s] ?? 0) + ((d.data() as FunnelDay)[s] ?? 0);
+  return sum;
 }

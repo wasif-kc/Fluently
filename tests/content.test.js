@@ -13,7 +13,8 @@ const units = index.units.map((u) => JSON.parse(fs.readFileSync(path.join(DIR, `
 
 const allErrors = [];
 const allBlanks = [];
-for (const u of units)
+const mixedDrills = index.mixedDrills.map((u) => JSON.parse(fs.readFileSync(path.join(DIR, `${u.tag}.json`), 'utf8')));
+for (const u of [...units, ...mixedDrills])
   for (const d of u.drills) {
     const byNo = new Map(d.sentences.map((s) => [s.no, s.tokens]));
     for (const e of d.errors) allErrors.push({ drill: d.id, tokens: byNo.get(e.sentence), e });
@@ -24,8 +25,20 @@ describe('content files', () => {
   it('has all 12 units, 120 drills, 265 errors and 259 blanks', () => {
     expect(units.length).toBe(12);
     expect(units.reduce((n, u) => n + u.drills.length, 0)).toBe(120);
-    expect(allErrors.length).toBe(265);
-    expect(allBlanks.length).toBe(259);
+    const inUnits = (id) => !id.startsWith("MIX");
+    expect(allErrors.filter((x) => inUnits(x.drill)).length).toBe(265);
+    expect(allBlanks.filter((x) => inUnits(x.drill)).length).toBe(259);
+  });
+  it('has 2 mixed drills, each with one drill (no rules or cards), with 5-6 errors and 3 blanks', () => {
+    expect(mixedDrills.length).toBe(2);
+    for (const l of mixedDrills) {
+      expect(l.sections).toEqual([]);
+      expect(l.cards).toEqual([]);
+      expect(l.drills.length).toBe(1);
+      expect([5, 6]).toContain(l.drills[0].errors.length);
+      expect(l.drills[0].blanks.length).toBe(3);
+      expect(l.drills[0].mixed).toBe(true);
+    }
   });
 });
 

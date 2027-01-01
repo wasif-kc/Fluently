@@ -33,6 +33,8 @@ export interface DrillError {
   hint: string;
   explanation: string;
   isReview: boolean;
+  /** Mixed drills: the tag of the grammar topic this error belongs to */
+  topic?: string;
 }
 
 export interface DrillBlank {
@@ -54,6 +56,8 @@ export interface Drill {
   sentences: { no: number; tokens: string[]; sp: number[] }[];
   errors: DrillError[];
   blanks: DrillBlank[];
+  /** Mixed drill drill: unlimited hints */
+  mixed?: boolean;
 }
 
 export interface FurtherLink {
@@ -86,11 +90,14 @@ export interface UnitSummary {
   cardCount: number;
   errorsTotal: number;
   drills: { no: number; title: string; errors: number }[];
+  /** One of the mixed drills, open without sign-in */
+  mixed?: boolean;
 }
 
 export interface ContentIndex {
   version: string;
   units: UnitSummary[];
+  mixedDrills: UnitSummary[];
   appText: Record<string, string>;
 }
 

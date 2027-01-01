@@ -22,6 +22,8 @@ export interface DrillRecord {
   lastTimeSec: number;
   lastHintsUsed: number;
   lastDoneAt: number;
+  /** Mixed drills: topics (unit tags) with an error not fixed in the last attempt */
+  missed?: string[];
 }
 
 export interface UnitProgress {
@@ -121,7 +123,8 @@ export function dashboardStats(units: UnitSummary[], grammar: Record<string, Uni
     drillsCompleted += done;
     fixed += uf;
     total += ut;
-    if (done > 0) {
+    // Mixed drills mix many topics, so they count in the totals but are never the weakest area.
+    if (done > 0 && !u.mixed) {
       const pct = ut ? uf / ut : 1;
       if (pct < weakestPct) {
         weakestPct = pct;
@@ -195,4 +198,10 @@ export function deepMerge<T>(base: T, patch: unknown): T {
     out[k] = isPlain(v) ? deepMerge(out[k], v) : v;
   }
   return out as T;
+}
+
+/** Topics worth practicing next: units with an error the student did not fix in the mixed drills, in unit order. */
+export function suggestedTopics(units: UnitSummary[], mixed: UnitSummary[], grammar: Record<string, UnitProgress> | undefined): UnitSummary[] {
+  const missed = new Set(mixed.flatMap((m) => Object.values(grammar?.[m.tag]?.drills ?? {}).flatMap((r) => r.missed ?? [])));
+  return [...units].sort((a, b) => a.order - b.order).filter((u) => missed.has(u.tag));
 }

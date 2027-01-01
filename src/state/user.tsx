@@ -4,6 +4,10 @@ import { useAuth } from './auth';
 import { DEFAULT_SETTINGS, deepMerge, type Settings, type UserDoc } from '../lib/progress';
 import { readLocal, writeLocal } from '../lib/storage';
 
+/** mixed-drills progress of a visitor who has not signed in. It stays on the device until they do. */
+type Guest = Partial<Pick<UserDoc, 'grammar' | 'streak'>>;
+const GUEST_KEY = 'fluently:guest';
+
 type Status = 'loading' | 'signed-out' | 'needs-setup' | 'ready' | 'error';
 export type Patch = Record<string, unknown>;
 
@@ -12,6 +16,7 @@ interface UserState {
   uid: string | null;
   email: string;
   googleName: string;
+  /** The student's document. For a visitor who has not signed in: their mixed-drill progress. */
   data: UserDoc | null;
   /** Save a change. With delayMs, several quick changes are saved together. */
   update: (patch: Patch, opts?: { delayMs?: number }) => void;
@@ -23,6 +28,20 @@ interface UserState {
   settings: Settings;
   setSettings: (s: Partial<Settings>) => void;
 }
+
+const NO_ONE: UserDoc = {
+  name: '',
+  email: '',
+  createdAt: 0,
+  lastSeenAt: 0,
+  emailOptIn: false,
+  emailOptInAt: null,
+  tourDone: false,
+  settings: DEFAULT_SETTINGS,
+  streak: { count: 0, lastDay: '' },
+  last: null,
+  grammar: {},
+};
 
 const UserCtx = createContext<UserState | null>(null);
 
@@ -54,6 +73,14 @@ export function UserProvider({ children }: { children: ReactNode }) {
   }));
 
   const uid = user?.uid ?? null;
+
+  const [guest, setGuest] = useState<Guest>(() => readLocal<Guest>(GUEST_KEY, {}));
+  const guestRef = useRef(guest);
+  const saveGuest = useCallback((g: Guest) => {
+    guestRef.current = g;
+    setGuest(g);
+    writeLocal(GUEST_KEY, g);
+  }, []);
 
   useEffect(() => {
     setServer(null);
@@ -113,6 +140,10 @@ export function UserProvider({ children }: { children: ReactNode }) {
 
   const update = useCallback(
     (patch: Patch, opts?: { delayMs?: number }) => {
+      if (!uid) {
+        saveGuest(deepMerge(guestRef.current, patch));
+        return;
+      }
       if (opts?.delayMs) {
         unsentRef.current = deepMerge(unsentRef.current, patch);
         setUnsent(unsentRef.current);
@@ -130,7 +161,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
       }
       void write(all);
     },
-    [flush, write],
+    [flush, write, uid, saveGuest],
   );
 
   // Save waiting changes when the page is hidden or closed.
@@ -151,6 +182,15 @@ export function UserProvider({ children }: { children: ReactNode }) {
     if (!server) return null;
     return deepMerge(deepMerge(server, sent), unsent);
   }, [server, sent, unsent]);
+
+  // After sign-in, mixed-drill progress made on this device moves into the account.
+  // Anything the account already has for a lesson is kept.
+  useEffect(() => {
+    if (!server || !guest.grammar) return;
+    const extra = Object.fromEntries(Object.entries(guest.grammar).filter(([tag]) => !server.grammar?.[tag]));
+    if (Object.keys(extra).length) void write({ grammar: extra });
+    saveGuest({});
+  }, [server, guest, write, saveGuest]);
 
   // Record the visit once per session.
   const seen = useRef<string | null>(null);
@@ -223,9 +263,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
         emailOptInAt: optIn ? now : null,
         tourDone: false,
         settings: localSettings,
-        streak: { count: 0, lastDay: '' },
+        streak: guestRef.current.streak ?? { count: 0, lastDay: '' },
         last: null,
-        grammar: {},
+        grammar: guestRef.current.grammar ?? {},
       };
       const m = await loadDb();
       await m.createUser(uid, fresh as unknown as Record<string, unknown>);
@@ -241,12 +281,14 @@ export function UserProvider({ children }: { children: ReactNode }) {
   else if (!exists) status = 'needs-setup';
   else status = 'ready';
 
+  const guestData = useMemo<UserDoc>(() => ({ ...NO_ONE, ...guest }), [guest]);
+
   const value: UserState = {
     status,
     uid,
     email: user?.email ?? '',
     googleName: user?.displayName ?? '',
-    data,
+    data: status === 'signed-out' ? guestData : data,
     update,
     flush,
     createProfile,

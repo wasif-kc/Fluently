@@ -6,6 +6,7 @@ import { NotFound } from './NotFound';
 import { useUser } from '../state/user';
 import { useContent } from '../state/content';
 import { ADMIN_EMAILS } from '../config';
+import type { FunnelDay } from '../lib/funnel';
 import type { UserDoc } from '../lib/progress';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -32,6 +33,7 @@ export default function Admin() {
   const { index } = useContent();
   const isAdmin = ADMIN_EMAILS.includes(email.toLowerCase());
   const [users, setUsers] = useState<UserDoc[] | null>(null);
+  const [funnel, setFunnel] = useState<FunnelDay>({});
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -39,7 +41,9 @@ export default function Admin() {
     setError(null);
     try {
       const m = await loadDb();
-      setUsers((await m.listUsers()) as UserDoc[]);
+      const [all, totals] = await Promise.all([m.listUsers(), m.funnelTotals(30)]);
+      setFunnel(totals);
+      setUsers(all as UserDoc[]);
     } catch {
       setError('Could not load students. Check that your email is in the admin list and that the security rules have been published.');
     }
@@ -86,7 +90,8 @@ export default function Admin() {
     const optedIn = users
       .filter((u) => u.emailOptIn === true && u.email)
       .sort((a, b) => (b.emailOptInAt ?? 0) - (a.emailOptInAt ?? 0));
-    return { total: users.length, weeks, active7, active30, units, optedIn };
+    const new30 = users.filter((u) => u.createdAt && now - u.createdAt <= 30 * DAY).length;
+    return { new30, total: users.length, weeks, active7, active30, units, optedIn };
   }, [users, index]);
 
   if (!isAdmin) return <NotFound />;
@@ -134,6 +139,32 @@ export default function Admin() {
                 <div>Opted in to emails</div>
               </div>
             </div>
+
+            <section className="admin__section">
+              <h2>First two mixed drills, last 30 days</h2>
+              <p className="muted">Visitors who were not signed in, each counted once per device. Counting started when the mixed drills were added.</p>
+              <div className="rb-table-wrap">
+                <table className="rb-table">
+                  <tbody>
+                    {(
+                      [
+                        ['Visited the site', funnel.visit],
+                        ['Started mixed drill 1', funnel.start1],
+                        ['Finished mixed drill 1', funnel.finish1],
+                        ['Started mixed drill 2', funnel.start2],
+                        ['Finished mixed drill 2', funnel.finish2],
+                        ['New students (signed up)', stats.new30],
+                      ] as const
+                    ).map(([label, n]) => (
+                      <tr key={label}>
+                        <th scope="row">{label}</th>
+                        <td>{n ?? 0}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
 
             <section className="admin__section">
               <h2>New students per week</h2>

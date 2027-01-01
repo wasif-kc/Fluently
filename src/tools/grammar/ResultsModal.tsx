@@ -12,13 +12,15 @@ interface Props {
   timeSec: number;
   hintsUsed: number;
   nextLabel: string;
+  /** One quiet line after the results */
+  note?: string;
   onClose: () => void;
   onReview: () => void;
   onNext: () => void;
 }
 
 /** Results pop-up (CLAUDE.md 6.7): one row per error, blank and unneeded change, in reading order. */
-export function ResultsModal({ open, title, grade, timeSec, hintsUsed, nextLabel, onClose, onReview, onNext }: Props) {
+export function ResultsModal({ open, title, grade, timeSec, hintsUsed, nextLabel, note, onClose, onReview, onNext }: Props) {
   const t = useT();
   let errorN = 0;
   let blankN = 0;
@@ -146,6 +148,7 @@ export function ResultsModal({ open, title, grade, timeSec, hintsUsed, nextLabel
             );
           })}
         </ol>
+        {note && <p className="results__note">{note}</p>}
 
         <footer className="results__foot">
           <button type="button" className="btn btn--outline btn--lg" onClick={onReview}>

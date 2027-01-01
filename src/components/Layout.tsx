@@ -6,6 +6,7 @@ import { ProfileMenu } from './ProfileMenu';
 import { StreakBadge } from './StreakBadge';
 import { IconHome } from './Icons';
 import { useUser } from '../state/user';
+import { useAuth } from '../state/auth';
 import { useT } from '../lib/text';
 import { streakToShow } from '../lib/progress';
 
@@ -36,6 +37,7 @@ export function Layout({ howto, children, className }: Props) {
   const t = useT();
   const { status, data } = useUser();
   const { pathname } = useLocation();
+  const { signIn, error } = useAuth();
   const online = useOnline();
   const signedIn = status === 'ready';
   const onDashboard = pathname === '/';
@@ -55,6 +57,14 @@ export function Layout({ howto, children, className }: Props) {
             )}
             {onDashboard && <StreakBadge count={streakToShow(data?.streak)} />}
             <ProfileMenu />
+          </nav>
+        )}
+        {status === 'signed-out' && (
+          <nav className="topbar__right" aria-label="Main">
+            {error && <span className="landing__error" role="alert">{t('land.signin_failed')}</span>}
+            <button type="button" className="btn btn--outline" onClick={() => void signIn()}>
+              {t('bar.signin')}
+            </button>
           </nav>
         )}
       </header>

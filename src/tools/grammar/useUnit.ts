@@ -31,7 +31,7 @@ export function useUnitContent(slug: string | undefined) {
 /** Remember the last page visited, for "Pick up where you left off" and the topic cards. */
 export function useTrackVisit(summary: UnitSummary | undefined, page: PageKind, drill?: number) {
   const { data, update } = useUser();
-  const tag = summary?.tag;
+  const tag = summary?.mixed ? undefined : summary?.tag; // mixed drills are not a topic to come back to
   useEffect(() => {
     if (!tag || !data) return;
     const last = data.last;

@@ -6,6 +6,7 @@ interface ContentState {
   index: ContentIndex | null;
   failed: boolean;
   retry: () => void;
+  /** Finds a grammar unit or a mixed drill */
   unitBySlug: (slug: string | undefined) => UnitSummary | undefined;
   unitByTag: (tag: string | undefined) => UnitSummary | undefined;
 }
@@ -36,7 +37,7 @@ export function ContentProvider({ children }: { children: ReactNode }) {
   }, [attempt]);
 
   const retry = useCallback(() => setAttempt((a) => a + 1), []);
-  const unitBySlug = useCallback((slug?: string) => index?.units.find((u) => u.slug === slug), [index]);
+  const unitBySlug = useCallback((slug?: string) => [...(index?.units ?? []), ...(index?.mixedDrills ?? [])].find((u) => u.slug === slug), [index]);
   const unitByTag = useCallback((tag?: string) => index?.units.find((u) => u.tag === tag), [index]);
 
   return (

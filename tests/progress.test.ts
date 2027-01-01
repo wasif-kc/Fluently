@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { streakAfterFinish, streakToShow, dashboardStats, unitStats, mergeAttempt, drillUnlocked, deepMerge } from '../src/lib/progress';
+import { streakAfterFinish, streakToShow, dashboardStats, unitStats, mergeAttempt, drillUnlocked, deepMerge, suggestedTopics } from '../src/lib/progress';
+import { cardTarget, nextMixedDrill } from '../src/lib/paths';
 import type { UnitSummary } from '../src/lib/content';
 
 const unit = (tag: string, order: number, errs: number[]): UnitSummary => ({
@@ -67,5 +68,30 @@ describe('unit status and unlocking', () => {
   });
   it('deep merges nested progress', () => {
     expect(deepMerge({ a: { b: 1, c: [1] } }, { a: { c: [2] } })).toEqual({ a: { b: 1, c: [2] } });
+  });
+});
+
+describe('mixed drills', () => {
+  const mixed = [unit('MIX1', 1, [6]), unit('MIX2', 2, [6])].map((u) => ({ ...u, mixed: true }));
+  const done = { drills: { '1': rec(3, 6) } };
+  it('offers the first unfinished one, and nothing once both are finished', () => {
+    expect(nextMixedDrill(mixed, undefined)?.tag).toBe('MIX1');
+    expect(nextMixedDrill(mixed, { MIX1: done })?.tag).toBe('MIX2');
+    expect(nextMixedDrill(mixed, { MIX2: done })?.tag).toBe('MIX1');
+    expect(nextMixedDrill(mixed, { MIX1: done, MIX2: done })).toBeUndefined();
+  });
+  it('opens straight at the drill', () => {
+    expect(cardTarget(mixed[0], undefined)).toBe('/grammar/mix1/drill/1');
+  });
+  it('counts in the totals but is never the weakest area', () => {
+    const s = dashboardStats([unit('SVA', 1, [2]), ...mixed], { SVA: { drills: { '1': rec(2, 2) } }, MIX1: done });
+    expect(s).toMatchObject({ drillsCompleted: 2, errorsPercent: 63 });
+    expect(s.weakest?.tag).toBe('SVA');
+  });
+  it('suggests the topics with errors that were not fixed, in unit order', () => {
+    const units = [unit('ART', 2, [2]), unit('SVA', 1, [2]), unit('TNS', 3, [2])];
+    const tried = { drills: { '1': { ...rec(4, 6), missed: ['TNS', 'SVA'] } } };
+    expect(suggestedTopics(units, mixed, { MIX1: tried }).map((u) => u.tag)).toEqual(['SVA', 'TNS']);
+    expect(suggestedTopics(units, mixed, {})).toEqual([]);
   });
 });

@@ -9,7 +9,7 @@ import { useUser } from '../state/user';
 import { useContent } from '../state/content';
 import { useT } from '../lib/text';
 import { TOOLS } from '../config';
-import { dashboardStats, hasUnitProgress, unitStats, type UnitStats } from '../lib/progress';
+import { dashboardStats, hasUnitProgress, suggestedTopics, unitStats, type UnitStats } from '../lib/progress';
 import { cardTarget, unitPath } from '../lib/paths';
 import type { UnitSummary } from '../lib/content';
 
@@ -39,7 +39,8 @@ export function Dashboard() {
 
   if (!data || !index) return null;
   const units = [...index.units].sort((a, b) => a.order - b.order);
-  const stats = dashboardStats(units, data.grammar);
+  const stats = dashboardStats([...units, ...index.mixedDrills], data.grammar);
+  const triedMixed = index.mixedDrills.some((l) => hasUnitProgress(data.grammar?.[l.tag]));
   const firstName = data.name.split(' ')[0] || data.name;
 
   // "Pick up where you left off"
@@ -57,6 +58,13 @@ export function Dashboard() {
           : t('place.rules', { unit: lastUnit.name });
   }
 
+  // A new student who tried the mixed drills starts with a topic they made mistakes in.
+  const suggested = lastUnit ? undefined : suggestedTopics(units, index.mixedDrills, data.grammar)[0];
+  if (suggested) {
+    resumeTo = unitPath(suggested.slug, 'rules');
+    resumePlace = suggested.name;
+  }
+
   const finishTour = () => {
     setShowTour(false);
     update({ tourDone: true });
@@ -69,7 +77,7 @@ export function Dashboard() {
     const p = data.grammar?.[u.tag];
     const s = unitStats(u, p);
     const current = last?.unit === u.tag;
-    const canReset = hasUnitProgress(p);
+    const canReset = !u.mixed && hasUnitProgress(p);
     return (
       <li key={u.tag} className="topic-item">
         <button
@@ -82,7 +90,7 @@ export function Dashboard() {
           </Ring>
           <span className="topic__text">
             <span className="topic__name">{u.name}</span>
-            <span className="topic__status">{statusLine(t, s)}</span>
+            <span className="topic__status">{u.mixed && s.status === 'start' ? t('mixed.not_started') : statusLine(t, s)}</span>
           </span>
         </button>
         {canReset && (
@@ -136,6 +144,13 @@ export function Dashboard() {
             {tool.id === 'grammar' && <ul className="topics">{units.map(renderUnitCard)}</ul>}
           </section>
         ))}
+
+        {triedMixed && (
+          <section className="dash__tool" aria-labelledby="mixed-drills">
+            <h2 id="mixed-drills" className="eyebrow">{t('dash.mixed')}</h2>
+            <ul className="topics">{index.mixedDrills.map(renderUnitCard)}</ul>
+          </section>
+        )}
 
         {soon.length > 0 && (
           <section className="dash__tool" aria-labelledby="coming-soon">

@@ -77,6 +77,7 @@ const S = {};
 const COLS = {
   Units: ['order', 'tag', 'unit_name', 'summary'],
   Rules: ['block_id', 'unit_tag', 'order', 'section', 'block_type', 'title', 'content', 'status'],
+  MixedDrills: ['order', 'tag', 'drill_name', 'summary'],
   Flashcards: ['card_id', 'unit_tag', 'card_no', 'front_text', 'options', 'answer', 'why', 'status'],
   Drills: ['drill_id', 'unit_tag', 'drill_no', 'level', 'task_type', 'topic', 'max_errors_label', 'review_note', 'paragraph', 'status'],
   Errors: ['error_id', 'drill_id', 'sentence_no', 'wrong_text', 'accepted_fixes', 'hint', 'explanation', 'error_tag', 'is_review', 'status'],
@@ -120,7 +121,7 @@ for (const [sheet, col, re] of ID_RULES) {
 
 // ---------- Units ----------
 
-const units = S.Units.map((r) => ({
+const toUnit = (r) => ({
   order: num(r.order),
   tag: r.tag,
   name: r.unit_name,
@@ -131,16 +132,25 @@ const units = S.Units.map((r) => ({
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, ''),
   _row: r._row,
-})).sort((a, b) => a.order - b.order);
+});
+const units = S.Units.map(toUnit).sort((a, b) => a.order - b.order);
 
-const unitByTag = new Map(units.map((u) => [u.tag, u]));
+// The mixed drills (open without sign-in) are built like units: same sheets, tags MIX1 and MIX2, no rules or flashcards.
+const mixedDrills = S.MixedDrills.map((r) => ({ ...toUnit({ ...r, unit_name: r.drill_name }), mixed: true })).sort((a, b) => a.order - b.order);
+for (const f of mixedDrills) {
+  if (!f.tag || !f.name) problem('MixedDrills', f._row, 'every mixed drill needs a tag and a drill_name.');
+  if (units.some((u) => u.tag === f.tag)) problem('MixedDrills', f._row, `the tag "${f.tag}" is already used in the Units sheet.`);
+}
+if (mixedDrills.length !== 2) problem('MixedDrills', 1, `there must be exactly 2 mixed drills (found ${mixedDrills.length}).`);
+
+const unitByTag = new Map([...units, ...mixedDrills].map((u) => [u.tag, u]));
 const unitByOrder = new Map(units.map((u) => [u.order, u]));
 for (const u of units) {
   if (!u.tag || !u.name) problem('Units', u._row, 'every unit needs a tag and a unit_name.');
 }
 
 function checkUnitTag(sheet, r) {
-  if (!unitByTag.has(r.unit_tag)) problem(sheet, r._row, `unit_tag "${r.unit_tag}" is not in the Units sheet.`);
+  if (!unitByTag.has(r.unit_tag)) problem(sheet, r._row, `unit_tag "${r.unit_tag}" is not in the Units or MixedDrills sheet.`);
 }
 
 // Text clean-up so students never see internal tags (CLAUDE.md 2.4).
@@ -346,6 +356,8 @@ function buildDrill(r, unit) {
     if (fixes.length === 0) problem('Errors', e._row, `${e.error_id}: accepted_fixes is empty.`);
     if (!e.hint) problem('Errors', e._row, `${e.error_id}: the hint is empty.`);
     if (!e.explanation) problem('Errors', e._row, `${e.error_id}: the explanation is empty.`);
+    if (unit.mixed && !units.some((u) => u.tag === e.error_tag))
+      problem('Errors', e._row, `${e.error_id}: error_tag "${e.error_tag}" is not in the Units sheet. Mixed drills use it to suggest topics.`);
     const isReview = e.is_review.toUpperCase() === 'Y';
     if (isReview) {
       if (no < 8) problem('Errors', e._row, `${e.error_id}: review errors may only appear in drills 8–10.`);
@@ -364,6 +376,7 @@ function buildDrill(r, unit) {
       hint: cleanHint(e.hint),
       explanation: cleanExplanation(e.explanation),
       isReview,
+      ...(unit.mixed && { topic: e.error_tag }),
     };
   });
   errors.sort((a, b) => a.sentence - b.sentence || a.start - b.start);
@@ -412,13 +425,15 @@ function buildDrill(r, unit) {
   let instruction;
   if (r.level === 'Independent') instruction = t('drill.count_upto', { n: r.max_errors_label || '3' });
   else instruction = errorCount === 1 ? t('drill.count_one') : t('drill.count_many', { n: errorCount });
-  if (errorCount < 1 || errorCount > 3) warn(`Drills row ${r._row}: ${r.drill_id} has ${errorCount} errors (expected 1–3).`);
+  const [min, max] = unit.mixed ? [5, 6] : [1, 3];
+  if (errorCount < min || errorCount > max) warn(`Drills row ${r._row}: ${r.drill_id} has ${errorCount} errors (expected ${min}–${max}).`);
   if (blanks.length < 2 || blanks.length > 3) warn(`Drills row ${r._row}: ${r.drill_id} has ${blanks.length} blanks (expected 2–3).`);
 
   return {
     no,
     id: r.drill_id,
-    title: `Drill ${no} · ${r.topic}`,
+    title: unit.mixed ? `${unit.name} · ${r.topic}` : `Drill ${no} · ${r.topic}`,
+    ...(unit.mixed && { mixed: true }),
     topic: r.topic,
     level: r.level,
     instruction,
@@ -443,16 +458,17 @@ for (const r of S.FurtherStudy) {
 // ---------- Build every unit ----------
 
 const unitFiles = [];
-for (const u of units) {
+for (const u of [...units, ...mixedDrills]) {
   const sections = buildSections(u.tag);
   const cards = (cardsByUnit.get(u.tag) || []).sort((a, b) => a.no - b.no);
   const drills = S.Drills.filter((r) => r.unit_tag === u.tag && approved(r))
     .map((r) => buildDrill(r, u))
     .sort((a, b) => a.no - b.no);
   const furtherStudy = (linksByUnit.get(u.tag) || []).sort((a, b) => a.order - b.order).map(({ order, ...rest }) => rest);
-  if (sections.length === 0) warn(`Unit ${u.tag} has no approved rule blocks.`);
-  if (cards.length !== 10) warn(`Unit ${u.tag} has ${cards.length} approved flashcards (the warm-up expects 10).`);
-  if (drills.length !== 10) warn(`Unit ${u.tag} has ${drills.length} approved drills (expected 10).`);
+  if (sections.length === 0 && !u.mixed) warn(`Unit ${u.tag} has no approved rule blocks.`);
+  if (cards.length !== 10 && !u.mixed) warn(`Unit ${u.tag} has ${cards.length} approved flashcards (the warm-up expects 10).`);
+  if (u.mixed && drills.length !== 1) problem('MixedDrills', u._row, `${u.tag} needs exactly 1 approved drill (found ${drills.length}).`);
+  else if (!u.mixed && drills.length !== 10) warn(`Unit ${u.tag} has ${drills.length} approved drills (expected 10).`);
   drills.forEach((d, i) => {
     if (d.no !== i + 1) warn(`Unit ${u.tag}: drill numbers should run 1, 2, 3 … (found ${d.no} in position ${i + 1}).`);
   });
@@ -462,6 +478,7 @@ for (const u of units) {
     slug: u.slug,
     order: u.order,
     summary: u.summary,
+    ...(u.mixed && { mixed: true }),
     sections,
     furtherStudy,
     cards,
@@ -513,19 +530,23 @@ for (const uf of unitFiles) {
   fs.writeFileSync(path.join(OUT_DIR, `${uf.tag}.json`), JSON.stringify({ version, ...uf }));
 }
 
+const summarise = (uf) => ({
+  tag: uf.tag,
+  name: uf.name,
+  slug: uf.slug,
+  order: uf.order,
+  summary: uf.summary,
+  sectionCount: uf.sections.length,
+  cardCount: uf.cards.length,
+  errorsTotal: uf.drills.reduce((n, d) => n + d.errors.length, 0),
+  drills: uf.drills.map((d) => ({ no: d.no, title: d.title, errors: d.errors.length })),
+  ...(uf.mixed && { mixed: true }),
+});
+
 const index = {
   version,
-  units: unitFiles.map((uf) => ({
-    tag: uf.tag,
-    name: uf.name,
-    slug: uf.slug,
-    order: uf.order,
-    summary: uf.summary,
-    sectionCount: uf.sections.length,
-    cardCount: uf.cards.length,
-    errorsTotal: uf.drills.reduce((n, d) => n + d.errors.length, 0),
-    drills: uf.drills.map((d) => ({ no: d.no, title: d.title, errors: d.errors.length })),
-  })),
+  units: unitFiles.filter((uf) => !uf.mixed).map(summarise),
+  mixedDrills: unitFiles.filter((uf) => uf.mixed).map(summarise),
   appText,
 };
 fs.writeFileSync(path.join(OUT_DIR, 'index.json'), JSON.stringify(index));
@@ -545,6 +566,6 @@ const totals = unitFiles.reduce(
 
 console.log(`\n✓ Content checked and updated (version ${version}).`);
 console.log(
-  `  ${unitFiles.length} units · ${totals.blocks} rule blocks · ${totals.cards} cards · ${totals.drills} drills · ${totals.errors} errors · ${totals.blanks} blanks · ${totals.links} links shown`,
+  `  ${units.length} units + ${mixedDrills.length} mixed drills · ${totals.blocks} rule blocks · ${totals.cards} cards · ${totals.drills} drills · ${totals.errors} errors · ${totals.blanks} blanks · ${totals.links} links shown`,
 );
 console.log('  Next: run "npm test", then "npm run deploy" to publish.\n');

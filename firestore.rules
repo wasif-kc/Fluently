@@ -38,6 +38,21 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Anonymous daily totals for the mixed drills (src/lib/funnel.ts). Anyone may add 1 to one
+    // counter of today's document, and nothing else. Only admins can read the totals.
+    function added(field) {
+      return request.resource.data.get(field, 0) - (resource == null ? 0 : resource.data.get(field, 0));
+    }
+    match /funnel/{day} {
+      allow read: if isAdmin();
+      allow create, update: if day == string(request.time.toMillis() / 86400000)
+        && request.resource.data.keys().hasOnly(['visit', 'start1', 'finish1', 'start2', 'finish2'])
+        && added('visit') in [0, 1] && added('start1') in [0, 1] && added('finish1') in [0, 1]
+        && added('start2') in [0, 1] && added('finish2') in [0, 1]
+        && added('visit') + added('start1') + added('finish1') + added('start2') + added('finish2') == 1;
+      allow delete: if false;
+    }
+
     // Nothing else can be read or written.
     match /{document=**} {
       allow read, write: if false;

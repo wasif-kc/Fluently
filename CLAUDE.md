@@ -197,7 +197,7 @@ Use **one document per student**, `users/{uid}`, to keep reads and writes low:
 
 ### 3.4 Sign-in and first visit
 
-1. The landing page (not signed in) shows the logo, a short 2-line description, a **"Continue with Google"** button and a link to the Privacy page.
+1. The landing page (not signed in) shows the logo, a short 2-line description, a **"Start practicing"** button (Changed 1 Jan 2027, see 3.8), a **"Continue with Google"** button and a link to the Privacy page.
 2. **On first sign-in only**, a short "Set up your profile" screen appears:
    - "What should we call you?" The name field is pre-filled with the Google first name and can be edited. Maximum 30 characters.
    - Checkbox, **unticked by default**: "Send me new lessons and updates by email." Ticking it records `emailOptIn = true` and the time.
@@ -237,6 +237,18 @@ Use **one document per student**, `users/{uid}`, to keep reads and writes low:
 - Add the hosting address to Firebase Auth's "authorized domains".
 - Meta title: "Fluently · IELTS practice". Add a simple description and a favicon (a teal "F").
 - **Keep the first visit small** (added 15 Nov): the database code (Firestore) and each page load only when needed; Google's sign-in helper loads only when "Continue with Google" is pressed. Caching (`firebase.json`): pages and `/content/**` are `public, max-age=0, s-maxage=86400` (browsers always check, so updates show at once; Firebase's network keeps a copy, cleared on every publish, and answers "unchanged" (304) when nothing changed); `/assets/**` (file names change with every change) are kept for a year; a missing old asset returns 404, and the app reloads itself once if a tab asks for a file from an older version.
+
+### 3.8 Two mixed drills before sign-in (Changed 1 Jan 2027)
+
+Visitors can do two drills without signing in, so they see what the site is like before being asked for Gmail.
+- **Wording: the whole site is free.** Never call these "free lessons", a "trial" or "unlocking": that suggests a payment after sign-in. Call them **"Mixed drill 1"** and **"Mixed drill 2"**. Sign-in is described as what it is: a way to save progress and open the topics.
+- **Each mixed drill is one longer paragraph** with 5–6 errors and 3 blanks, mixing several grammar topics. It opens straight on the drill page: **no rules, no flashcards**. The drill page looks and works like every other drill.
+- **Hints have no limit** here (label "Tap for a hint"). Each click moves on to the next unfixed error, then starts again. Everywhere else the limit is still 2.
+- All topics still need sign-in. After the second drill, "See what to practice next" opens the landing page, which shows the visitor's own score, up to 3 topics they made mistakes in, and the Google button.
+- **Sign-up nudges stay gentle and true:** one quiet line at the end of the results, and the page above. No pop-ups, no countdowns, no invented numbers or reviews, and nothing that blocks a drill.
+- **Progress is kept after sign-in.** Until then it is only on the device (`fluently:guest`); then it moves to `grammar.MIX1` / `grammar.MIX2`, and a new student's streak starts from it. The drills count in the dashboard totals, but never as the weakest area. Students who tried them see them under "Mixed drills", and a new student's "Start your first topic" button opens a topic they made mistakes in.
+- **Content:** the `MixedDrills` sheet lists the two drills; their rows in Drills, Errors and Blanks use the tags `MIX1` and `MIX2`. Here `error_tag` decides which topic is suggested.
+- **Counting:** `funnel/{day}` holds daily totals only (visits, and starts and finishes of each mixed drill), one count per device, nothing about the visitor. The security rules let anyone add 1 to one of today's counters and nothing else. The admin page shows the last 30 days.
 
 ---
 
@@ -457,7 +469,7 @@ Keep this page calm, with as few distractions as possible.
 **Hint button rules:**
 - Each click shows a small hint bubble just above the button, containing the `hint` of **one** planted error that is not yet correctly fixed. Use the first such error in reading order. The app checks this silently with the grading rules.
 - The bubble stays until it is closed or another hint is opened.
-- **Maximum 2 hints per attempt.** The label counts down "2 hints left" → "1 hint left" → "No hints left", and the button then greys out.
+- **Maximum 2 hints per attempt** (no limit in the two mixed drills, see 3.8). The label counts down "2 hints left" → "1 hint left" → "No hints left", and the button then greys out.
 - If every error is already fixed when the student clicks, show "Your corrections look good so far. Check the blanks, then press Check answers." This does not use up a hint.
 - Hints never cover blanks. Blanks have their own (?).
 
@@ -587,7 +599,7 @@ When new wording is needed (sign-up screen, privacy, errors, confirm boxes, the 
 - The left panel on the drill page can be hidden.
 - No sentence numbers, no sentence locations, no blank counts and no Task 1/Task 2 labels are shown.
 - The clock counts up only, with no time limit.
-- Hints: at most 2 per drill, one error each. Blank (?) tooltips are free and plain.
+- Hints: at most 2 per drill, one error each (no limit in the two mixed drills). Blank (?) tooltips are free and plain.
 
 **Results**
 - The results pop-up explains every error, even correct ones. Blanks show answers only.

@@ -39,6 +39,7 @@ export function Privacy() {
                   </Fragment>
                 ))}
             </p>
+            {p === 'what' && <p>{t('privacy.guest')}</p>}
           </section>
         ))}
       </article>
